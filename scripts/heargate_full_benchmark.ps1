@@ -14,9 +14,9 @@
     without losing prior phase progress (running -Phase All starts a clean combined run).
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File 'c:\Users\niran\Downloads\IQOO Hackathon\HearGate\scripts\heargate_full_benchmark.ps1' -Phase All -VoiceSource HUMAN
-    powershell -ExecutionPolicy Bypass -File 'c:\Users\niran\Downloads\IQOO Hackathon\HearGate\scripts\heargate_full_benchmark.ps1' -Phase A -VoiceSource HUMAN
-    powershell -ExecutionPolicy Bypass -File 'c:\Users\niran\Downloads\IQOO Hackathon\HearGate\scripts\heargate_full_benchmark.ps1' -Phase D -VoiceSource LAPTOP_PLAYBACK
+    powershell -ExecutionPolicy Bypass -File scripts\heargate_full_benchmark.ps1 -Phase All -VoiceSource HUMAN
+    powershell -ExecutionPolicy Bypass -File scripts\heargate_full_benchmark.ps1 -Phase A -VoiceSource HUMAN
+    powershell -ExecutionPolicy Bypass -File scripts\heargate_full_benchmark.ps1 -Phase D -VoiceSource LAPTOP_PLAYBACK
 #>
 param(
     [ValidateSet("All", "A", "B", "C", "D")]
@@ -27,7 +27,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$Adb = 'C:\Users\niran\AppData\Local\Android\Sdk\platform-tools\adb.exe'
+$Adb = if ($env:ADB_PATH) { $env:ADB_PATH } else { 'adb' }
 $PackageName = 'com.heargate.app'
 $MainActivity = 'com.heargate.app/.MainActivity'
 

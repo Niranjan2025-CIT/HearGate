@@ -3,15 +3,24 @@
 local.properties
 .idea/
 *.iml
+.kotlin/
 .env
-app/src/main/assets/parakeet_110m/
 
+# Local backups & frozen release artifacts
 _backups/
 backups/
 RELEASE_FROZEN/
-.kotlin/
+
+# Binaries, signing keys & debug logs
 *.apk
 *.aab
+*.jks
+*.keystore
 *.log
+*.hprof
+scripts/*.txt
+
+# Large on-device ML weights (>100 MB excluded from Git)
+app/src/main/assets/parakeet_110m/
 app/src/main/assets/**/*.onnx
 app/src/main/assets/**/*.ort

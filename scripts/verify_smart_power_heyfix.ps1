@@ -1,8 +1,8 @@
 $ErrorActionPreference = "Continue"
-$Adb = "C:\Users\niran\AppData\Local\Android\Sdk\platform-tools\adb.exe"
-$Dev = "00302766K012993"
+$Adb = if ($env:ADB_PATH) { $env:ADB_PATH } else { "adb" }
+$Dev = if ($env:ANDROID_SERIAL) { $env:ANDROID_SERIAL } else { "" }
 $Pkg = "com.heargate.app"
-$Report = "c:\Users\niran\Downloads\IQOO Hackathon\HearGate\scripts\smart_power_verify_report.txt"
+$Report = Join-Path $PSScriptRoot "smart_power_verify_report.txt"
 
 function Log-Out {
     param([string]$Line)

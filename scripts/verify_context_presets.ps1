@@ -1,10 +1,10 @@
 param(
-    [string]$DeviceId = "00302766K012993",
-    [string]$OutFile = "c:\Users\niran\Downloads\IQOO Hackathon\HearGate\scripts\context_preset_verify.txt"
+    [string]$DeviceId = $(if ($env:ANDROID_SERIAL) { $env:ANDROID_SERIAL } else { "" }),
+    [string]$OutFile = (Join-Path $PSScriptRoot "context_preset_verify.txt")
 )
 
 $ErrorActionPreference = "Continue"
-$Adb = "C:\Users\niran\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+$Adb = if ($env:ADB_PATH) { $env:ADB_PATH } else { "adb" }
 $Pkg = "com.heargate.app"
 $Report = New-Object System.Collections.Generic.List[string]
 

@@ -1,10 +1,10 @@
 param(
-    [string]$DeviceId = "00302766K012993",
-    [string]$OutFile = "c:\Users\niran\Downloads\IQOO Hackathon\HearGate\scripts\final_demo_test.txt"
+    [string]$DeviceId = $(if ($env:ANDROID_SERIAL) { $env:ANDROID_SERIAL } else { "" }),
+    [string]$OutFile = (Join-Path $PSScriptRoot "final_demo_test.txt")
 )
 
 $ErrorActionPreference = "Continue"
-$Adb = "C:\Users\niran\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+$Adb = if ($env:ADB_PATH) { $env:ADB_PATH } else { "adb" }
 $Pkg = "com.heargate.app"
 
 $OutDir = Split-Path $OutFile -Parent

@@ -16,7 +16,7 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'
-$Adb = 'C:\Users\niran\AppData\Local\Android\Sdk\platform-tools\adb.exe'
+$Adb = if ($env:ADB_PATH) { $env:ADB_PATH } else { 'adb' }
 $ReportPath = Join-Path $PSScriptRoot 'last_test_report.txt'
 $Transcript = New-Object System.Collections.Generic.List[string]
 
