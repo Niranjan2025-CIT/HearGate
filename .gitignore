@@ -5,3 +5,13 @@ local.properties
 *.iml
 .env
 app/src/main/assets/parakeet_110m/
+
+_backups/
+backups/
+RELEASE_FROZEN/
+.kotlin/
+*.apk
+*.aab
+*.log
+app/src/main/assets/**/*.onnx
+app/src/main/assets/**/*.ort
