@@ -16,6 +16,46 @@ import com.heargate.app.model.HearGateRepository
  */
 object AppUsageMonitor {
 
+    // Known game packages for Clutch Mode
+    val KNOWN_GAME_PACKAGES = setOf(
+        "com.pubg.imobile",              // BGMI
+        "com.activision.callofduty.shooter", // Call of Duty Mobile
+        "com.garena.game.freefire",      // Free Fire
+        "com.dts.freefiremax",           // Free Fire MAX
+        "com.miHoYo.GenshinImpact",      // Genshin Impact
+        "com.mobile.legends",            // Mobile Legends
+        "com.kiloo.subwaysurf",          // Subway Surfers
+        "com.supercell.clashofclans",    // Clash of Clans
+        "com.supercell.clashroyale",     // Clash Royale
+        "com.riotgames.league.wildrift"  // Wild Rift
+    )
+
+    /**
+     * Returns the package name of the foreground app if it's a known game, or null if not.
+     */
+    fun getForegroundGamePackage(context: Context): String? {
+        if (!hasUsageStatsPermission(context)) return null
+
+        val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
+        val now = System.currentTimeMillis()
+        val events = usm.queryEvents(now - 10_000L, now)
+        val event = UsageEvents.Event()
+
+        var latestForegroundPkg: String? = null
+        var latestForegroundTime = 0L
+
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val pkg = event.packageName ?: continue
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED && event.timeStamp >= latestForegroundTime) {
+                latestForegroundTime = event.timeStamp
+                latestForegroundPkg = pkg
+            }
+        }
+
+        return latestForegroundPkg?.takeIf { it in KNOWN_GAME_PACKAGES }
+    }
+
     fun hasUsageStatsPermission(context: Context): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
         val mode = appOps.unsafeCheckOpNoThrow(

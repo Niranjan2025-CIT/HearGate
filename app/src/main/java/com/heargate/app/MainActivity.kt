@@ -14,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Settings
@@ -23,34 +22,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
+import com.heargate.app.audio.AppCoexistenceVerifier
 import com.heargate.app.audio.AppUsageMonitor
-import com.heargate.app.audio.DuckingAndReplayEngine
-import com.heargate.app.audio.PcmRingBuffer
-import com.heargate.app.model.GateServiceState
+import com.heargate.app.ml.DetectionPipeline
 import com.heargate.app.model.HearGateRepository
-import com.heargate.app.model.TriggerType
 import com.heargate.app.service.HearGateForegroundService
-import com.heargate.app.ui.AppsScreen
 import com.heargate.app.ui.HomeScreen
 import com.heargate.app.ui.SettingsScreen
 import com.heargate.app.ui.TrainVoiceScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
     private var pendingStartAfterPermission = false
-    private var localTestEngine: DuckingAndReplayEngine? = null
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -74,6 +73,8 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 val state by HearGateRepository.state.collectAsState()
                 var selectedTab by remember { mutableIntStateOf(0) }
+                val snackbarHostState = remember { SnackbarHostState() }
+                val uiScope = rememberCoroutineScope()
 
                 LaunchedEffect(Unit) {
                     delay(250L)
@@ -85,6 +86,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 Scaffold(
+                    snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
                     bottomBar = {
                         NavigationBar {
                             NavigationBarItem(
@@ -102,12 +104,6 @@ class MainActivity : ComponentActivity() {
                             NavigationBarItem(
                                 selected = selectedTab == 2,
                                 onClick = { selectedTab = 2 },
-                                icon = { Icon(Icons.Default.Apps, contentDescription = "Apps") },
-                                label = { Text("Apps") }
-                            )
-                            NavigationBarItem(
-                                selected = selectedTab == 3,
-                                onClick = { selectedTab = 3 },
                                 icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
                                 label = { Text("Settings") }
                             )
@@ -136,15 +132,19 @@ class MainActivity : ComponentActivity() {
                                         HearGateForegroundService.stop(this@MainActivity)
                                     }
                                 },
-                                onTestTrigger = { triggerManualTest() },
-                                onGoToTrainTab = { selectedTab = 1 }
+                                onGoToTrainTab = { selectedTab = 1 },
+                                onShowSnackbar = { msg ->
+                                    uiScope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        snackbarHostState.showSnackbar(msg)
+                                    }
+                                }
                             )
                             1 -> TrainVoiceScreen(
                                 state = state,
                                 onRequestMicPermission = { requestRequiredPermissions() }
                             )
-                            2 -> AppsScreen(state = state)
-                            3 -> SettingsScreen(state = state)
+                            2 -> SettingsScreen(state = state)
                         }
                     }
                 }
@@ -155,29 +155,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         syncPermissionState()
+        HearGateRepository.evaluateContextSchedules()
         AppUsageMonitor.refreshInstalledApps(this)
     }
 
-    private fun triggerManualTest() {
-        if (HearGateRepository.state.value.isEnabled) {
-            startService(
-                Intent(this, HearGateForegroundService::class.java).apply {
-                    action = HearGateForegroundService.ACTION_TEST_TRIGGER
-                }
-            )
-        } else {
-            val engine = localTestEngine ?: DuckingAndReplayEngine(
-                context = applicationContext,
-                ringBuffer = PcmRingBuffer(),
-                onReplayStateChanged = {},
-                onStateChanged = { st ->
-                    HearGateRepository.update {
-                        it.copy(serviceState = if (it.isEnabled) st else GateServiceState.OFF)
-                    }
-                }
-            ).also { localTestEngine = it }
-            engine.trigger(TriggerType.MANUAL_TEST, "Test Alert", 1.0f, 0L)
-        }
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        DetectionPipeline.activeInstance?.onTrimMemory(level)
     }
 
     private fun syncPermissionState() {
@@ -190,11 +174,13 @@ class MainActivity : ComponentActivity() {
             true
         }
         val hasUsage = AppUsageMonitor.hasUsageStatsPermission(this)
+        val micBusy = AppCoexistenceVerifier.isMicHeldByOtherApp(this)
         HearGateRepository.update {
             it.copy(
                 hasMicPermission = hasMic,
                 hasNotifPermission = hasNotif,
-                hasUsageAccess = hasUsage
+                hasUsageAccess = hasUsage,
+                isMicBusyOtherApp = micBusy
             )
         }
     }
@@ -228,11 +214,16 @@ class MainActivity : ComponentActivity() {
             Triple(ram, batteryPct, tempTenths / 10f)
         }
 
+        val micBusy = withContext(Dispatchers.IO) {
+            AppCoexistenceVerifier.isMicHeldByOtherApp(this@MainActivity)
+        }
+
         HearGateRepository.update {
             it.copy(
                 currentRamMb = ramMb,
                 batteryLevelPct = pct,
-                batteryTempC = tempC
+                batteryTempC = tempC,
+                isMicBusyOtherApp = micBusy
             )
         }
     }

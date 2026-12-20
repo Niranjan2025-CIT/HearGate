@@ -6,53 +6,142 @@ import android.content.Intent
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
-import android.os.Build
-import android.os.Bundle
-import android.os.ParcelFileDescriptor
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import android.speech.tts.Voice
-import android.system.Os
-import android.system.OsConstants
+import android.media.audiofx.NoiseSuppressor
+import android.util.Log
+import com.heargate.app.BuildConfig
 import com.heargate.app.ml.DetectionPipeline
+import com.heargate.app.model.CalibrationSessionState
 import com.heargate.app.model.HearGateRepository
 import com.heargate.app.service.HearGateForegroundService
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import java.io.ByteArrayOutputStream
+import java.util.Arrays
 import java.util.Locale
-import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * Guided 3-Round Noisy & Far-Field Voice Trainer:
- * - Round 1: Normal Indian-English speaking voice near phone
- * - Round 2: Distant / noisy voice (e.g. calling from across the room)
- * - Round 3: Quick or casual call (e.g. "Hey <Name>!")
- *
- * Enrolls CMVN MFCC+Delta acoustic templates + noise-augmented copies in RAM (< 25 KB),
- * auto-tunes DTW far-field matching against simulated attenuated+noisy playback, and extracts
- * Indian-English phonetic ASR transcriptions. Zero audio is written to disk.
+ * Word Pool & 10-Second On-Device Moonshine Calibration Manager
+ * (100% RAM-only, Zero TTS, Zero MFCC-DTW, Zero Disk Audio):
+ * - Instant Word Addition: registers any custom name/word directly into the Word Pool.
+ * - Optional 3-to-5 Take Live-Mic Calibration ("Say '[Name/Word]' 3-5 times"):
+ *   captures via VOICE_RECOGNITION (USE_OS_NOISE_SUPPRESSOR respected) -> 80 Hz Butterworth HPF ->
+ *   Moonshine-Tiny-EN local transcription -> deduplicates exact raw transcripts ->
+ *   zero-wipes every PCM buffer in RAM -> persists aliases in SharedPreferences on Confirm.
  */
 object VoiceTrainer {
 
+    private const val LIVE_TAG = "HearGateLive"
+
+    fun startCalibrationSession(word: String) {
+        val clean = word.trim()
+        if (clean.isEmpty()) return
+        HearGateRepository.update { s ->
+            s.copy(
+                calibrationSession = CalibrationSessionState(
+                    targetWord = clean,
+                    takesRecorded = 0,
+                    rawTakeHearings = emptyList(),
+                    candidateVariants = emptyList(),
+                    selectedVariants = emptySet(),
+                    isActive = true
+                ),
+                trainingLiveLevel = 0f,
+                trainingStatusMessage = "Take 1/3: Tap Record Take 1 and say \"$clean\" naturally."
+            )
+        }
+    }
+
+    fun toggleCandidateVariant(variant: String) {
+        HearGateRepository.update { s ->
+            val cal = s.calibrationSession
+            if (!cal.isActive) return@update s
+            val updatedSel = if (variant in cal.selectedVariants) {
+                cal.selectedVariants - variant
+            } else {
+                cal.selectedVariants + variant
+            }
+            s.copy(calibrationSession = cal.copy(selectedVariants = updatedSel))
+        }
+    }
+
+    fun retryCalibrationSession() {
+        val currentTarget = HearGateRepository.state.value.calibrationSession.targetWord
+        if (currentTarget.isBlank()) return
+        HearGateRepository.update { s ->
+            s.copy(
+                calibrationSession = CalibrationSessionState(
+                    targetWord = currentTarget,
+                    takesRecorded = 0,
+                    rawTakeHearings = emptyList(),
+                    candidateVariants = emptyList(),
+                    selectedVariants = emptySet(),
+                    isActive = true
+                ),
+                trainingLiveLevel = 0f,
+                trainingStatusMessage = "Reset takes for \"$currentTarget\". Tap Record Take 1 and say \"$currentTarget\"."
+            )
+        }
+    }
+
+    fun cancelCalibrationSession() {
+        HearGateRepository.update { s ->
+            s.copy(
+                calibrationSession = CalibrationSessionState(),
+                trainingLiveLevel = 0f,
+                trainingStatusMessage = "Calibration cancelled (no changes saved)."
+            )
+        }
+    }
+
+    suspend fun confirmCalibrationSession(context: Context) = withContext(Dispatchers.IO) {
+        val appCtx = context.applicationContext
+        val cal = HearGateRepository.state.value.calibrationSession
+        val cleanWord = cal.targetWord.trim()
+        if (!cal.isActive || cleanWord.isEmpty() || cal.takesRecorded < 3) return@withContext
+
+        val confirmedVariants = cal.candidateVariants
+            .filter { it in cal.selectedVariants && it.isNotBlank() }
+            .distinct()
+
+        HearGateRepository.addOrUpdateWordInPool(
+            context = appCtx,
+            word = cleanWord,
+            phoneticVariants = confirmedVariants,
+            isEnabled = true,
+            takesRecorded = cal.takesRecorded
+        )
+        if (BuildConfig.DEBUG) {
+            Log.d(LIVE_TAG, "Saved calibrated aliases for '$cleanWord': $confirmedVariants")
+        }
+
+        HearGateRepository.update { s ->
+            s.copy(
+                calibrationSession = CalibrationSessionState(),
+                calibrationSamplesRecorded = maxOf(s.calibrationSamplesRecorded, cal.takesRecorded),
+                acousticTemplateCount = 0,
+                trainingLiveLevel = 0f,
+                liveConfidence = 0.94f,
+                trainingStatusMessage = "Word calibrated \u2713 — \"$cleanWord\" saved with ${confirmedVariants.size} voice alias(es)."
+            )
+        }
+    }
+
+    /**
+     * Captures a live mic take of "[word]" strictly in RAM, filters via 80 Hz Butterworth HPF,
+     * transcribes locally via Moonshine-Tiny-EN, collects deduplicated raw transcripts as aliases,
+     * and zero-wipes every PCM buffer immediately.
+     */
     @SuppressLint("MissingPermission")
-    suspend fun recordSampleAndTune(
+    suspend fun recordCalibrationTake(
         context: Context,
-        word: String,
-        phoneticHint: String
+        word: String
     ) = withContext(Dispatchers.IO) {
         val cleanWord = word.trim()
-        if (cleanWord.isEmpty()) {
-            HearGateRepository.update {
-                it.copy(trainingStatusMessage = "Please type a name or word first.")
-            }
-            return@withContext
-        }
+        if (cleanWord.isEmpty()) return@withContext
+        val existingCal = HearGateRepository.state.value.calibrationSession
+        if (existingCal.isActive && existingCal.takesRecorded >= 5) return@withContext
 
         val appCtx = context.applicationContext
         val wasServiceEnabled = HearGateRepository.state.value.isEnabled
@@ -67,11 +156,16 @@ object VoiceTrainer {
             delay(150)
         }
 
-        val currentRound = HearGateRepository.state.value.calibrationSamplesRecorded + 1
-        val listeningPrompt = when (currentRound) {
-            1 -> "Listening (Round 1/3)... Say \"$cleanWord\" normally now!"
-            2 -> "Listening (Round 2/3)... Call \"$cleanWord\" from a bit farther away!"
-            else -> "Listening (Round 3/3)... Say \"$cleanWord\" quickly or casually!"
+        val takeNumber = if (existingCal.isActive && existingCal.targetWord.equals(cleanWord, ignoreCase = true)) {
+            existingCal.takesRecorded + 1
+        } else {
+            1
+        }
+        val listeningPrompt = when (takeNumber) {
+            1 -> "Listening Take 1/3... Say \"$cleanWord\" in your normal voice!"
+            2 -> "Listening Take 2/3... Say \"$cleanWord\" slightly louder or from a step away!"
+            3 -> "Listening Take 3/3... Say \"$cleanWord\" casually or fast!"
+            else -> "Listening Take $takeNumber/5 (optional)... Say \"$cleanWord\" naturally!"
         }
 
         HearGateRepository.update {
@@ -89,16 +183,15 @@ object VoiceTrainer {
             AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(sampleRate / 5)
 
-        val frontEnd = FarFieldAudioFrontEnd()
-        val rawChunks = mutableListOf<FloatArray>()
+        val hpf = FarFieldAudioFrontEnd(sampleRate = sampleRate, cutoffHz = 80.0)
         val hpfChunks = mutableListOf<FloatArray>()
-        val boostedChunks = mutableListOf<FloatArray>()
         var peakRawRms = 0f
         var speechChunks = 0
+        var ns: NoiseSuppressor? = null
 
         val recorder = runCatching {
             AudioRecord(
-                MediaRecorder.AudioSource.MIC,
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 sampleRate,
                 AudioFormat.CHANNEL_IN_MONO,
                 AudioFormat.ENCODING_PCM_16BIT,
@@ -106,130 +199,227 @@ object VoiceTrainer {
             )
         }.getOrNull()
 
+        val chunk = ShortArray(512)
         try {
             if (recorder != null && recorder.state == AudioRecord.STATE_INITIALIZED) {
+                val osNsAvailable = NoiseSuppressor.isAvailable()
+                var osNsEnabled = false
+                if (AudioGateManager.USE_OS_NOISE_SUPPRESSOR && osNsAvailable) {
+                    runCatching {
+                        ns = NoiseSuppressor.create(recorder.audioSessionId)?.also {
+                            it.enabled = true
+                            osNsEnabled = it.enabled
+                        }
+                    }
+                }
+                if (BuildConfig.DEBUG) {
+                    Log.d(
+                        LIVE_TAG,
+                        "audioSource=VOICE_RECOGNITION osNsAvailable=$osNsAvailable osNsEnabled=$osNsEnabled"
+                    )
+                }
                 recorder.startRecording()
-                val chunk = ShortArray(512)
                 val endTime = System.currentTimeMillis() + 2_400L
                 while (System.currentTimeMillis() < endTime) {
                     val read = recorder.read(chunk, 0, chunk.size)
                     if (read > 0) {
-                        val raw = FloatArray(read) { i -> chunk[i] / 32768.0f }
-                        var sum = 0f
-                        for (f in raw) sum += f * f
-                        val rms = sqrt(sum / read)
-                        if (rms > peakRawRms) peakRawRms = rms
-                        if (rms > 0.004f) speechChunks++
+                        val raw = FloatArray(read) { i -> (chunk[i] / 32768.0f).coerceIn(-1.0f, 1.0f) }
+                        var filtered = FloatArray(0)
+                        try {
+                            var sum = 0f
+                            for (f in raw) sum += f * f
+                            val rms = sqrt(sum / read)
+                            if (rms > peakRawRms) peakRawRms = rms
+                            if (rms > 0.004f) speechChunks++
 
-                        rawChunks.add(raw)
-                        hpfChunks.add(frontEnd.processHpfOnly(raw))
-                        val boosted = frontEnd.process(raw)
-                        boostedChunks.add(boosted)
+                            filtered = hpf.process(raw)
+                            hpfChunks.add(filtered)
 
-                        HearGateRepository.update {
-                            it.copy(trainingLiveLevel = (rms * 14f).coerceIn(0f, 1f))
+                            HearGateRepository.update {
+                                it.copy(trainingLiveLevel = (rms * 14f).coerceIn(0f, 1f))
+                            }
+                        } finally {
+                            Arrays.fill(raw, 0f)
                         }
                     }
                 }
             }
         } catch (_: Throwable) {
         } finally {
+            Arrays.fill(chunk, 0.toShort())
+            runCatching { ns?.release() }
             runCatching { recorder?.stop() }
             runCatching { recorder?.release() }
         }
 
-        val totalSamples = boostedChunks.sumOf { it.size }
-        val fullBoosted = FloatArray(totalSamples)
+        val totalSamples = hpfChunks.sumOf { it.size }
         val fullHpf = FloatArray(totalSamples)
-        val fullRaw = FloatArray(totalSamples)
         var offset = 0
-        for (idx in boostedChunks.indices) {
-            val c = boostedChunks[idx]
-            val h = hpfChunks[idx]
-            val r = rawChunks[idx]
-            System.arraycopy(c, 0, fullBoosted, offset, c.size)
+        for (h in hpfChunks) {
             System.arraycopy(h, 0, fullHpf, offset, h.size)
-            System.arraycopy(r, 0, fullRaw, offset, r.size)
-            offset += c.size
+            offset += h.size
+        }
+        hpfChunks.forEach { Arrays.fill(it, 0f) }
+
+        var maxAbs = 0f
+        for (s in fullHpf) {
+            val a = abs(s)
+            if (a > maxAbs) maxAbs = a
         }
 
-        val clearEnough = totalSamples > 0 && (peakRawRms > 0.005f || speechChunks >= 3)
+        val targetWordCount = cleanWord
+            .lowercase(Locale.US)
+            .replace(Regex("[^a-z0-9\\s]"), " ")
+            .trim()
+            .split(Regex("\\s+"))
+            .count { it.isNotEmpty() }
+            .coerceAtLeast(1)
 
-        if (!clearEnough) {
-            HearGateRepository.update {
-                it.copy(
-                    isTrainingRecording = false,
-                    trainingLiveLevel = 0f,
-                    trainingStatusMessage = "Could not hear clearly — tap again and say \"$cleanWord\"."
-                )
+        // 32 ms Frame-RMS trimming (minimum 2 consecutive active frames) + 160 ms padding
+        val frameSize = 512 // 32 ms at 16 kHz
+        val numFrames = fullHpf.size / frameSize
+        val frameRms = FloatArray(numFrames)
+        var maxFrameRms = 0f
+        for (f in 0 until numFrames) {
+            val base = f * frameSize
+            var sumSq = 0f
+            for (i in 0 until frameSize) {
+                val v = fullHpf[base + i]
+                sumSq += v * v
             }
+            val r = sqrt(sumSq / frameSize)
+            frameRms[f] = r
+            if (r > maxFrameRms) maxFrameRms = r
+        }
+
+        val noiseFloor = if (DetectionPipeline.hasLiveNoiseFloor()) {
+            DetectionPipeline.latestNoiseFloorRms
+        } else if (numFrames > 0) {
+            val sortedRms = frameRms.sortedArray()
+            sortedRms[(sortedRms.size / 4).coerceAtMost(sortedRms.lastIndex)].coerceIn(0.004f, 0.015f)
         } else {
-            // 1) Enroll linear-HPF raw-trimmed speech island + VTLN & noise-augmented copies into shared matcher
-            val enrolled = DetectionPipeline.sharedAcousticMatcher.enrollClip(
-                wordLabel = cleanWord,
-                boostedPcmFloat = fullHpf,
-                rawPcmFloat = fullRaw,
-                noiseFloorRms = frontEnd.currentNoiseFloorRms()
-            )
+            0.007f
+        }
 
-            // 2) Calibrate far-field threshold against attenuated raw voice + simulated room noise
-            val simFarField = FloatArray(fullRaw.size) { i ->
-                val jitter = (((i * 1103515245 + 12345) ushr 16) and 0xFF) / 128f - 1f
-                (fullRaw[i] * 0.22f + jitter * 0.008f).coerceIn(-1f, 1f)
+        val activeThresh = maxOf(0.012f, 1.6f * noiseFloor, 0.20f * maxFrameRms)
+        var firstActiveFrame = -1
+        var lastActiveFrame = -1
+        for (f in 0 until numFrames - 1) {
+            if (frameRms[f] >= activeThresh && frameRms[f + 1] >= activeThresh) {
+                if (firstActiveFrame < 0) firstActiveFrame = f
+                lastActiveFrame = f + 1
             }
-            val simFe = FarFieldAudioFrontEnd()
-            val simHpf = simFe.processHpfOnly(simFarField)
-            val simMatch = DetectionPipeline.sharedAcousticMatcher.bestMatchScoreForClip(simHpf)
-            if (simMatch != null && simMatch.second < 0.25f) {
-                val targetThr = (simMatch.second + 0.04f).coerceIn(0.19f, 0.22f)
-                DetectionPipeline.sharedAcousticMatcher.calibratedThreshold = maxOf(
-                    DetectionPipeline.sharedAcousticMatcher.calibratedThreshold,
-                    targetThr
-                )
-            }
-            android.util.Log.d(
-                "HearGateML",
-                "VoiceTrainer enrolled=$enrolled simFarDist=${simMatch?.second} thr=${DetectionPipeline.sharedAcousticMatcher.calibratedThreshold}"
-            )
+        }
+        val snrRms = maxFrameRms / noiseFloor.coerceAtLeast(1e-4f)
+        val hasActiveSpeech = firstActiveFrame >= 0 && lastActiveFrame > firstActiveFrame && maxAbs >= 0.012f
 
-            // 3) Capture plausible Indian-English ASR phonetic aliases without adding unrelated noise words
-            HearGateRepository.update { s ->
-                s.copy(
-                    customKeywords = (s.customKeywords + cleanWord).distinct(),
-                    phoneticAlias = phoneticHint.trim()
-                )
-            }
-            val testPipeline = DetectionPipeline(appCtx, onTrigger = { _, _, _, _ -> })
-            val (heardText, matchedAlready) = testPipeline.transcribeBoostedClip(fullBoosted)
-            testPipeline.release()
-            DetectionPipeline.sharedAcousticMatcher.saveToDisk(appCtx)
+        try {
+            if (!hasActiveSpeech) {
+                HearGateRepository.update {
+                    it.copy(
+                        isTrainingRecording = false,
+                        trainingLiveLevel = 0f,
+                        trainingStatusMessage = "Too quiet — speak clearly for Take $takeNumber and say \"$cleanWord\"."
+                    )
+                }
+            } else {
+                HearGateRepository.update {
+                    it.copy(trainingStatusMessage = "Trimming & transcribing Take $takeNumber offline...")
+                }
 
-            HearGateRepository.update { s ->
-                val nextCount = (s.calibrationSamplesRecorded + 1).coerceAtMost(3)
-                val learned = extractPlausibleSingleAlias(cleanWord, heardText)
-                val updatedLearned = if (learned != null) {
-                    (s.learnedPhoneticAliases + learned).distinct().takeLast(6)
+                val padSamples = 2_560 // 160 ms at 16 kHz
+                val trimStart = (firstActiveFrame * frameSize - padSamples).coerceAtLeast(0)
+                val trimEnd = ((lastActiveFrame + 1) * frameSize + padSamples).coerceAtMost(fullHpf.size)
+                val trimmed = fullHpf.copyOfRange(trimStart, trimEnd)
+                val trimSamples = trimmed.size
+                val gain = (DetectionPipeline.ASR_TARGET_PEAK / maxAbs).coerceIn(1.0f, DetectionPipeline.ASR_MAX_GAIN)
+                val normalized = DetectionPipeline.normalizeUtteranceForAsr(trimmed)
+                Arrays.fill(trimmed, 0f)
+
+                val rawTranscript = try {
+                    if (normalized.isEmpty()) "" else DetectionPipeline.transcribeClipOffline(
+                        appCtx,
+                        normalized,
+                        prePeak = maxAbs,
+                        gain = gain,
+                        snrRms = snrRms
+                    )
+                } finally {
+                    Arrays.fill(normalized, 0f)
+                }
+
+                val cleanAlias = rawTranscript
+                    .replace("'", "")
+                    .replace("\u2019", "")
+                    .lowercase(Locale.US)
+                    .replace(Regex("[^a-z0-9\\s]"), " ")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                val heardWords = if (cleanAlias.isEmpty()) emptyList() else cleanAlias.split(' ').filter { it.isNotEmpty() }
+
+                if (BuildConfig.DEBUG) {
+                    Log.d(
+                        LIVE_TAG,
+                        "Calibration take=$takeNumber word='$cleanWord' engine=${DetectionPipeline.activeEngineName()} " +
+                            "trimSamples=$trimSamples snrRms=${"%.2f".format(Locale.US, snrRms)} " +
+                            "prePeak=${"%.4f".format(Locale.US, maxAbs)} gain=${"%.2f".format(Locale.US, gain)} " +
+                            "words=${heardWords.size} ASR_RAW=\"$rawTranscript\" alias='$cleanAlias'"
+                    )
+                }
+
+                if (cleanAlias.isEmpty()) {
+                    HearGateRepository.update {
+                        it.copy(
+                            isTrainingRecording = false,
+                            trainingLiveLevel = 0f,
+                            trainingStatusMessage = "Voice AI heard no words — tap Record Take $takeNumber and say \"$cleanWord\" again."
+                        )
+                    }
+                } else if (heardWords.size > targetWordCount + 2) {
+                    // Alias Sanity Guard: reject hallucinated multi-word sentences
+                    HearGateRepository.update {
+                        it.copy(
+                            isTrainingRecording = false,
+                            trainingLiveLevel = 0f,
+                            trainingStatusMessage = "Ignored noisy/long transcript (${heardWords.size} words). Tap Record Take $takeNumber and say \"$cleanWord\" clearly."
+                        )
+                    }
                 } else {
-                    s.learnedPhoneticAliases
+                    HearGateRepository.update { s ->
+                        val baseCal = if (s.calibrationSession.isActive && s.calibrationSession.targetWord.equals(cleanWord, ignoreCase = true)) {
+                            s.calibrationSession
+                        } else {
+                            CalibrationSessionState(targetWord = cleanWord, isActive = true)
+                        }
+                        val nextTakes = (baseCal.takesRecorded + 1).coerceAtMost(5)
+                        val updatedCandidates = (baseCal.candidateVariants + cleanAlias).distinct()
+                        val updatedSelected = baseCal.selectedVariants + cleanAlias
+                        val updatedHearings = baseCal.rawTakeHearings + "Take $nextTakes: \"$cleanAlias\""
+
+                        val nextStatus = when {
+                            nextTakes == 1 -> "Take 1/3 captured (\"$cleanAlias\") \u2713 — Tap Record Take 2."
+                            nextTakes == 2 -> "Take 2/3 captured (\"$cleanAlias\") \u2713 — Tap Record Take 3."
+                            else -> "Take $nextTakes captured (\"$cleanAlias\") \u2713 — Tap Confirm to save aliases (or add up to 5)."
+                        }
+                        s.copy(
+                            isTrainingRecording = false,
+                            trainingLiveLevel = 0f,
+                            calibrationSession = baseCal.copy(
+                                targetWord = cleanWord,
+                                takesRecorded = nextTakes,
+                                rawTakeHearings = updatedHearings,
+                                candidateVariants = updatedCandidates,
+                                selectedVariants = updatedSelected,
+                                isActive = true
+                            ),
+                            liveConfidence = 0.92f,
+                            trainingStatusMessage = nextStatus
+                        )
+                    }
                 }
-                val tplCount = DetectionPipeline.sharedAcousticMatcher.templateCount()
-                val nextMsg = when (nextCount) {
-                    1 -> "Round 1 saved! Now step back a little or keep room noise on and tap Round 2."
-                    2 -> "Round 2 saved! Now tap Round 3 and say \"$cleanWord\" fast or casually."
-                    else -> "All set! Learned $tplCount acoustic templates for \"$cleanWord\" (Indian-EN + far-field ready)."
-                }
-                s.copy(
-                    isTrainingRecording = false,
-                    trainingLiveLevel = 0f,
-                    learnedPhoneticAliases = updatedLearned,
-                    calibrationSamplesRecorded = nextCount,
-                    acousticTemplateCount = tplCount,
-                    kwsBoost = maxOf(s.kwsBoost, 2.8f),
-                    kwsThreshold = minOf(s.kwsThreshold, 0.04f),
-                    liveConfidence = if (enrolled || matchedAlready) 0.94f else 0.78f,
-                    trainingStatusMessage = nextMsg
-                )
             }
+        } finally {
+            Arrays.fill(fullHpf, 0f)
         }
 
         if (wasServiceEnabled) {
@@ -239,28 +429,42 @@ object VoiceTrainer {
                         action = HearGateForegroundService.ACTION_RESUME_AFTER_TRAINING
                     }
                 )
-                appCtx.startService(
-                    Intent(appCtx, HearGateForegroundService::class.java).apply {
-                        action = HearGateForegroundService.ACTION_RELOAD_KEYWORDS
-                    }
-                )
             }
         }
     }
 
     /**
-     * Speaker-independent Word & Slang training strictly in RAM (zero disk files):
-     * - Synthesizes target words & slang across diverse offline system TTS voices (en-IN priority)
-     *   and pitch shifts via kernel ParcelFileDescriptor pipes.
-     * - Enrolls multi-voice CMVN acoustic templates so ANY caller (male/female/different pitch)
-     *   matches the spoken word & slang rather than memorizing only one person's timbre.
-     * - Decodes clean + 0.22x far-field simulated clips via Moonshine-Tiny to capture Indian-English
-     *   phonetic variants and pushes refreshed keywords directly to the active service.
+     * Instant RAM-only word addition for "+ Add / Train Word":
+     * adds the word (plus any optional typed aliases) directly to the active Word Pool.
      */
+    suspend fun trainSingleWordInstant(
+        context: Context,
+        wordInput: String,
+        slangHint: String = ""
+    ) {
+        val words = wordInput.split(',', ';', '\n')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+        if (words.isEmpty()) {
+            HearGateRepository.update {
+                it.copy(trainingStatusMessage = "Type a word or name first, then tap + Add / Train Word.")
+            }
+            return
+        }
+        trainWordAndSlangAllVoices(
+            context = context,
+            wordsInput = words.joinToString(", "),
+            slangInput = slangHint,
+            replacePool = false
+        )
+    }
+
     suspend fun trainWordAndSlangAllVoices(
         context: Context,
         wordsInput: String,
-        slangInput: String
+        slangInput: String,
+        replacePool: Boolean = false
     ) = withContext(Dispatchers.IO) {
         val parsedWords = wordsInput.split(',', ';', '\n')
             .map { it.trim() }
@@ -273,451 +477,39 @@ object VoiceTrainer {
             return@withContext
         }
         val parsedSlang = slangInput.split(',', ';', '\n')
-            .map { it.trim() }
+            .map { it.trim().lowercase(Locale.US) }
             .filter { it.isNotEmpty() }
             .distinct()
         val primaryWord = parsedWords.first()
-
-        HearGateRepository.update {
-            it.copy(
-                isTrainingRecording = true,
-                trainingLiveLevel = 0.25f,
-                customKeywords = parsedWords,
-                phoneticAlias = parsedSlang.joinToString(", "),
-                learnedPhoneticAliases = emptyList(),
-                trainingStatusMessage = "Training \"$primaryWord\" across diverse offline voices & slang in RAM..."
-            )
-        }
-
         val appCtx = context.applicationContext
-        DetectionPipeline.sharedAcousticMatcher.clearTemplates()
 
-        val allClipResults = mutableListOf<Triple<String, FloatArray, FloatArray>>() // (label, boosted, farBoosted)
-        var voicesUsedCount = 0
-        var ttsAvailable = false
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            var tts: TextToSpeech? = null
-            try {
-                val initDeferred = CompletableDeferred<Int>()
-                tts = TextToSpeech(appCtx) { status ->
-                    initDeferred.complete(status)
-                }
-                val initStatus = withTimeoutOrNull(4_000L) { initDeferred.await() } ?: TextToSpeech.ERROR
-                if (initStatus == TextToSpeech.SUCCESS) {
-                    ttsAvailable = true
-                    val enIn = Locale("en", "IN")
-                    tts.language = if (tts.isLanguageAvailable(enIn) >= TextToSpeech.LANG_AVAILABLE) {
-                        enIn
-                    } else {
-                        Locale.ENGLISH
-                    }
-                    val utteranceWaiters = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
-                    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                        override fun onStart(utteranceId: String?) {}
-                        override fun onDone(utteranceId: String?) {
-                            utteranceId?.let { utteranceWaiters.remove(it)?.complete(true) }
-                        }
-
-                        @Deprecated("Deprecated in Java")
-                        override fun onError(utteranceId: String?) {
-                            utteranceId?.let { utteranceWaiters.remove(it)?.complete(false) }
-                        }
-
-                        override fun onError(utteranceId: String?, errorCode: Int) {
-                            utteranceId?.let { utteranceWaiters.remove(it)?.complete(false) }
-                        }
-                    })
-
-                    val diverseVoices = selectDiverseOfflineVoices(tts)
-                    voicesUsedCount = diverseVoices.size
-                    val plan = buildSynthesisPlan(parsedWords, parsedSlang, diverseVoices)
-                    android.util.Log.d(
-                        "HearGateML",
-                        "VoiceTrainer multi-voice plan size=${plan.size} offlineVoices=$voicesUsedCount voices=${diverseVoices.map { "${it?.name}(${it?.locale})" }}"
-                    )
-
-                    val frontEnd = FarFieldAudioFrontEnd()
-                    for ((idx, item) in plan.withIndex()) {
-                        HearGateRepository.update {
-                            it.copy(
-                                trainingLiveLevel = ((idx + 1).toFloat() / plan.size.coerceAtLeast(1)).coerceIn(0.2f, 0.95f)
-                            )
-                        }
-                        item.voice?.let { tts.voice = it }
-                        tts.setPitch(item.pitch)
-                        tts.setSpeechRate(item.rate)
-
-                        val wavBytes = synthesizeToRamMemfd(tts, item.phrase, "hg_syn_$idx", utteranceWaiters)
-                        val raw16k = if (wavBytes != null) decodeWavTo16kMonoFloat(wavBytes) else null
-                        android.util.Log.d(
-                            "HearGateML",
-                            "VoiceTrainer synth #$idx phrase='${item.phrase}' wavBytes=${wavBytes?.size ?: -1} raw16k=${raw16k?.size ?: -1}"
-                        )
-                        if (raw16k != null && raw16k.size >= PcmRingBuffer.SAMPLE_RATE / 6) {
-                            val normalizedRaw = normalizeTtsPeak(raw16k)
-                            val hpf = frontEnd.processHpfOnly(normalizedRaw)
-                            val boosted = frontEnd.process(normalizedRaw)
-                            val enrolled = DetectionPipeline.sharedAcousticMatcher.enrollClip(
-                                wordLabel = item.label,
-                                boostedPcmFloat = hpf,
-                                rawPcmFloat = normalizedRaw,
-                                noiseFloorRms = 0.001f
-                            )
-
-                            val farField = FloatArray(normalizedRaw.size) { i ->
-                                val jitter = (((i * 1103515245 + 12345) ushr 16) and 0xFF) / 128f - 1f
-                                (normalizedRaw[i] * 0.22f + jitter * 0.006f).coerceIn(-1f, 1f)
-                            }
-                            val simFe = FarFieldAudioFrontEnd()
-                            val farBoosted = simFe.process(farField)
-                            val simHpf = simFe.processHpfOnly(farField)
-                            val simMatch = DetectionPipeline.sharedAcousticMatcher.bestMatchScoreForClip(simHpf)
-                            if (enrolled && simMatch != null && simMatch.second < 0.25f) {
-                                val targetThr = (simMatch.second + 0.04f).coerceIn(0.19f, 0.22f)
-                                DetectionPipeline.sharedAcousticMatcher.calibratedThreshold = maxOf(
-                                    DetectionPipeline.sharedAcousticMatcher.calibratedThreshold,
-                                    targetThr
-                                )
-                            }
-                            allClipResults.add(Triple(item.label, boosted, farBoosted))
-                        }
-                    }
-                }
-            } catch (t: Throwable) {
-                android.util.Log.w("HearGateML", "Multi-voice TTS pipe synthesis fallback", t)
-            } finally {
-                runCatching { tts?.stop() }
-                runCatching { tts?.shutdown() }
+        val currentPool = HearGateRepository.state.value.wordPool
+        parsedWords.forEach { w ->
+            val existingVariants = currentPool
+                .firstOrNull { it.word.equals(w, ignoreCase = true) }
+                ?.phoneticVariants
+                .orEmpty()
+            val mergedAliases = (existingVariants + parsedSlang).distinct()
+            HearGateRepository.addOrUpdateWordInPool(
+                context = appCtx,
+                word = w,
+                phoneticVariants = mergedAliases.takeIf { it.isNotEmpty() },
+                isEnabled = true
+            )
+            if (BuildConfig.DEBUG && mergedAliases.isNotEmpty()) {
+                Log.d(LIVE_TAG, "Saved calibrated aliases for '$w': $mergedAliases")
             }
-        }
-
-        // Batch-decode all clean & far-field clips through Moonshine-Tiny once to learn Indian-EN phonetic aliases
-        val learnedAliases = mutableListOf<String>()
-        var anyAsrMatched = false
-        if (allClipResults.isNotEmpty()) {
-            val testPipeline = DetectionPipeline(appCtx, onTrigger = { _, _, _, _ -> })
-            val batchClips = mutableListOf<FloatArray>()
-            val batchLabels = mutableListOf<String>()
-            for ((lbl, cleanBoost, farBoost) in allClipResults) {
-                batchClips.add(cleanBoost)
-                batchLabels.add(lbl)
-                batchClips.add(farBoost)
-                batchLabels.add(lbl)
-            }
-            val decoded = testPipeline.transcribeBoostedClips(batchClips)
-            testPipeline.release()
-
-            decoded.forEachIndexed { idx, (heard, matchedAlready) ->
-                if (matchedAlready) anyAsrMatched = true
-                val lbl = batchLabels[idx]
-                extractPlausibleSingleAlias(lbl, heard)?.let { alias ->
-                    learnedAliases.add(alias)
-                }
-            }
-        }
-
-        val finalAliases = learnedAliases.distinct().take(6)
-        DetectionPipeline.sharedAcousticMatcher.saveToDisk(appCtx)
-        val tplCount = DetectionPipeline.sharedAcousticMatcher.templateCount()
-        val statusMsg = if (tplCount > 0) {
-            "Ready! Learned $tplCount multi-voice templates across $voicesUsedCount voices for \"$primaryWord\" + slang (0 files written)."
-        } else if (!ttsAvailable) {
-            "Saved \"$primaryWord\" & slang for Indian-English speech recognition (offline TTS voice unavailable; optionally tap Mic Test below)."
-        } else {
-            "Saved \"$primaryWord\" & slang for Moonshine speech + phonetic recognition."
         }
 
         HearGateRepository.update { s ->
             s.copy(
                 isTrainingRecording = false,
                 trainingLiveLevel = 0f,
-                learnedPhoneticAliases = finalAliases,
-                calibrationSamplesRecorded = maxOf(s.calibrationSamplesRecorded, 1),
-                acousticTemplateCount = tplCount,
-                kwsBoost = 2.8f,
-                kwsThreshold = 0.04f,
-                liveConfidence = if (tplCount > 0 || anyAsrMatched) 0.95f else 0.85f,
-                trainingStatusMessage = statusMsg
+                phoneticAlias = parsedSlang.joinToString(", ").ifBlank { s.phoneticAlias },
+                acousticTemplateCount = 0,
+                liveConfidence = 0.90f,
+                trainingStatusMessage = "Added \"$primaryWord\" to Word Pool — tap Mic anytime to calibrate 3–5 spoken takes."
             )
         }
-
-        if (HearGateRepository.state.value.isEnabled) {
-            runCatching {
-                appCtx.startService(
-                    Intent(appCtx, HearGateForegroundService::class.java).apply {
-                        action = HearGateForegroundService.ACTION_RELOAD_KEYWORDS
-                    }
-                )
-            }
-        }
-    }
-
-    private data class SynthPlanItem(
-        val label: String,
-        val phrase: String,
-        val voice: Voice?,
-        val pitch: Float,
-        val rate: Float
-    )
-
-    private fun selectDiverseOfflineVoices(tts: TextToSpeech): List<Voice?> {
-        val allOfflineEn = runCatching {
-            tts.voices.orEmpty().filter { v ->
-                !v.isNetworkConnectionRequired &&
-                    v.locale != null &&
-                    v.locale.language.equals("en", ignoreCase = true)
-            }
-        }.getOrDefault(emptyList())
-
-        if (allOfflineEn.isEmpty()) return listOf(null)
-
-        val enIn = allOfflineEn.filter { it.locale.country.equals("IN", ignoreCase = true) }
-        val enGb = allOfflineEn.filter { it.locale.country.equals("GB", ignoreCase = true) }
-        val enUs = allOfflineEn.filter { it.locale.country.equals("US", ignoreCase = true) }
-        val rest = allOfflineEn.filter {
-            !it.locale.country.equals("IN", ignoreCase = true) &&
-                !it.locale.country.equals("GB", ignoreCase = true) &&
-                !it.locale.country.equals("US", ignoreCase = true)
-        }
-        val chosen = (enIn.take(3) + enGb.take(1) + enUs.take(1) + rest).distinctBy { it.name }.take(4)
-        return chosen.ifEmpty { listOf(null) }
-    }
-
-    private fun buildSynthesisPlan(
-        words: List<String>,
-        slang: List<String>,
-        voices: List<Voice?>
-    ): List<SynthPlanItem> {
-        val plan = mutableListOf<SynthPlanItem>()
-        val pitchRates = listOf(0.86f to 1.0f, 1.02f to 1.05f, 1.18f to 1.12f)
-        val primary = words.first()
-
-        // 3 diverse speaker/pitch renders of the primary word
-        for (i in 0 until 3) {
-            val v = voices[i % voices.size]
-            val (pitch, rate) = pitchRates[i]
-            plan.add(SynthPlanItem(label = primary, phrase = primary, voice = v, pitch = pitch, rate = rate))
-        }
-
-        // Additional words (up to 1 extra) + slang variations (up to 2) for <= 6 plan items (~24 templates max)
-        val remainingBudget = 3
-        val extras = mutableListOf<Pair<String, String>>()
-        words.drop(1).take(1).forEach { extras.add(it to it) }
-        slang.take(2).forEach { extras.add(it to it) }
-        extras.take(remainingBudget).forEachIndexed { idx, (label, phrase) ->
-            val v = voices[(idx + 1) % voices.size]
-            val (pitch, rate) = pitchRates[(idx + 1) % pitchRates.size]
-            plan.add(SynthPlanItem(label = label, phrase = phrase, voice = v, pitch = pitch, rate = rate))
-        }
-        return plan
-    }
-
-    @SuppressLint("NewApi")
-    private suspend fun synthesizeToRamMemfd(
-        tts: TextToSpeech,
-        phrase: String,
-        utteranceId: String,
-        waiters: ConcurrentHashMap<String, CompletableDeferred<Boolean>>
-    ): ByteArray? {
-        val memFd = runCatching { Os.memfd_create("hg_tts", 0) }.getOrElse { err ->
-            android.util.Log.w("HearGateML", "memfd_create failed", err)
-            return null
-        }
-        val pfd = runCatching { ParcelFileDescriptor.dup(memFd) }.getOrElse { err ->
-            runCatching { Os.close(memFd) }
-            android.util.Log.w("HearGateML", "ParcelFileDescriptor.dup failed", err)
-            return null
-        }
-
-        val doneSignal = CompletableDeferred<Boolean>()
-        waiters[utteranceId] = doneSignal
-        return try {
-            val res = tts.synthesizeToFile(phrase, Bundle(), pfd, utteranceId)
-            if (res != TextToSpeech.SUCCESS) {
-                android.util.Log.w("HearGateML", "synthesizeToFile returned $res")
-                return null
-            }
-            val doneOk = withTimeoutOrNull(4_000L) { doneSignal.await() }
-            if (doneOk == false) {
-                android.util.Log.w("HearGateML", "TTS utterance error id=$utteranceId")
-            }
-            runCatching { Os.lseek(memFd, 0L, OsConstants.SEEK_SET) }
-            val out = ByteArrayOutputStream()
-            val buf = ByteArray(8192)
-            while (true) {
-                val n = Os.read(memFd, buf, 0, buf.size)
-                if (n <= 0) break
-                out.write(buf, 0, n)
-            }
-            val bytes = out.toByteArray()
-            if (bytes.size >= 44) bytes else null
-        } catch (t: Throwable) {
-            android.util.Log.w("HearGateML", "synthesizeToRamMemfd error", t)
-            null
-        } finally {
-            waiters.remove(utteranceId)
-            runCatching { pfd.close() }
-            runCatching { Os.close(memFd) }
-        }
-    }
-
-    private fun normalizeTtsPeak(samples: FloatArray): FloatArray {
-        var peak = 0f
-        for (s in samples) {
-            val a = abs(s)
-            if (a > peak) peak = a
-        }
-        if (peak < 0.004f || peak >= 0.30f) return samples
-        val gain = (0.40f / peak).coerceAtMost(12f)
-        return FloatArray(samples.size) { i -> (samples[i] * gain).coerceIn(-1f, 1f) }
-    }
-
-    private fun decodeWavTo16kMonoFloat(wavBytes: ByteArray): FloatArray? {
-        if (wavBytes.size < 44) return null
-        val header = String(wavBytes, 0, 4, Charsets.US_ASCII)
-        val wave = String(wavBytes, 8, 4, Charsets.US_ASCII)
-        if (header != "RIFF" || wave != "WAVE") return null
-
-        var audioFormat = 1
-        var channels = 1
-        var sampleRate = 16_000
-        var bitsPerSample = 16
-        var dataOffset = -1
-        var dataSize = 0
-
-        var pos = 12
-        while (pos + 8 <= wavBytes.size) {
-            val chunkId = String(wavBytes, pos, 4, Charsets.US_ASCII)
-            val chunkSize = leInt(wavBytes, pos + 4).coerceAtLeast(0)
-            val bodyStart = pos + 8
-            if (bodyStart > wavBytes.size) break
-            val available = (wavBytes.size - bodyStart).coerceAtMost(chunkSize)
-
-            if (chunkId == "fmt " && available >= 16) {
-                audioFormat = leUShort(wavBytes, bodyStart)
-                channels = leUShort(wavBytes, bodyStart + 2).coerceAtLeast(1)
-                sampleRate = leInt(wavBytes, bodyStart + 4).coerceAtLeast(8_000)
-                bitsPerSample = leUShort(wavBytes, bodyStart + 14)
-            } else if (chunkId == "data") {
-                val effective = if (chunkSize > 0) available else (wavBytes.size - bodyStart)
-                if (effective > 0) {
-                    dataOffset = bodyStart
-                    dataSize = effective
-                    break
-                }
-            }
-            val step = 8 + ((chunkSize + 1) and 1.inv())
-            if (step <= 8) break
-            pos += step
-        }
-
-        if (dataOffset < 0 || dataSize < 4 || audioFormat != 1 || bitsPerSample != 16) return null
-        val bytesPerFrame = channels * 2
-        val frameCount = dataSize / bytesPerFrame
-        if (frameCount <= 0) return null
-
-        val mono = FloatArray(frameCount)
-        var bytePos = dataOffset
-        for (i in 0 until frameCount) {
-            var sum = 0f
-            for (ch in 0 until channels) {
-                val lo = wavBytes[bytePos].toInt() and 0xFF
-                val hi = wavBytes[bytePos + 1].toInt()
-                val s = (hi shl 8) or lo
-                sum += s / 32768.0f
-                bytePos += 2
-            }
-            mono[i] = sum / channels
-        }
-
-        if (sampleRate == PcmRingBuffer.SAMPLE_RATE) return mono
-        val outLen = ((mono.size.toLong() * PcmRingBuffer.SAMPLE_RATE.toLong()) / sampleRate.toLong()).toInt()
-        if (outLen <= 0) return null
-        val resampled = FloatArray(outLen)
-        val ratio = sampleRate.toDouble() / PcmRingBuffer.SAMPLE_RATE.toDouble()
-        for (i in 0 until outLen) {
-            val src = i * ratio
-            val idx0 = src.toInt().coerceIn(0, mono.size - 1)
-            val idx1 = (idx0 + 1).coerceIn(0, mono.size - 1)
-            val frac = (src - idx0).toFloat()
-            resampled[i] = mono[idx0] * (1f - frac) + mono[idx1] * frac
-        }
-        return resampled
-    }
-
-    private fun leUShort(b: ByteArray, off: Int): Int {
-        return (b[off].toInt() and 0xFF) or ((b[off + 1].toInt() and 0xFF) shl 8)
-    }
-
-    private fun leInt(b: ByteArray, off: Int): Int {
-        return (b[off].toInt() and 0xFF) or
-            ((b[off + 1].toInt() and 0xFF) shl 8) or
-            ((b[off + 2].toInt() and 0xFF) shl 16) or
-            ((b[off + 3].toInt() and 0xFF) shl 24)
-    }
-
-    private fun extractPlausibleSingleAlias(target: String, heard: String): String? {
-        val cleanHeard = heard.uppercase().replace(Regex("[^A-Z ]"), " ").trim()
-        if (cleanHeard.length < 3) return null
-        val stopWords = setOf(
-            "THE", "AND", "FOR", "CURRENT", "WHAT", "THIS", "THAT", "WITH", "FROM",
-            "HAVE", "HERE", "THERE", "THEIR", "WHERE", "YOUR", "SHADOW", "READY",
-            "NEITHER", "EITHER", "OTHER", "ANOTHER", "NEAR", "NEARER", "NEON", "NEVER",
-            "MEET", "NEED", "HIM", "HER", "THEM", "THEN", "LEAVE", "LIVE", "READ",
-            "LEAD", "AMEN", "MAN", "MEN", "TEN", "HEN", "RUN", "RAIN", "IRON", "LEARN",
-            "TURN", "ROUND", "SOUND", "MIRROR", "DINNER", "WINNER", "INNER", "ENTER",
-            "UNDER", "AFTER", "WATER", "BETTER", "LETTER", "MATTER", "ORDER", "CAN", "YOU"
-        )
-        val targetParts = target.uppercase().replace(Regex("[^A-Z ]"), " ").trim()
-            .split(Regex("\\s+")).filter { it.isNotEmpty() }
-        val core = targetParts.lastOrNull().orEmpty()
-        val joinedTarget = targetParts.joinToString("")
-        if (core.length < 3) return null
-
-        val rawTokens = cleanHeard.split(Regex("\\s+")).filter { it.length >= 3 }
-        if (rawTokens.isEmpty() || rawTokens.size > 4) return null
-        val distinctTokens = rawTokens.distinct()
-
-        val candidates = mutableListOf<String>()
-        candidates.addAll(distinctTokens)
-        if (distinctTokens.size == 2) {
-            candidates.add(distinctTokens.joinToString(""))
-        }
-
-        for (tok in candidates) {
-            if (tok in stopWords || tok == core || tok == joinedTarget) continue
-            val distCore = levenshteinDistance(tok, core)
-            val distJoined = if (joinedTarget != core) levenshteinDistance(tok, joinedTarget) else Int.MAX_VALUE
-            val bestDist = minOf(distCore, distJoined)
-            val ref = if (distCore <= distJoined) core else joinedTarget
-            val maxAllowedDist = if (ref.length >= 5) 2 else 1
-            if (bestDist <= maxAllowedDist && tok.first() == ref.first()) {
-                val refCons = ref.filter { it !in "AEIOUHY" }
-                val tokCons = tok.filter { it !in "AEIOUHY" }
-                val shared = tokCons.count { it in refCons }
-                if (shared >= maxOf(2, (refCons.length + 1) / 2)) {
-                    return tok.lowercase().replaceFirstChar { it.uppercase() }
-                }
-            }
-        }
-        return null
-    }
-
-    private fun levenshteinDistance(a: String, b: String): Int {
-        val m = a.length
-        val n = b.length
-        val dp = IntArray(n + 1) { it }
-        for (i in 1..m) {
-            var prev = dp[0]
-            dp[0] = i
-            for (j in 1..n) {
-                val cur = dp[j]
-                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
-                dp[j] = minOf(dp[j] + 1, dp[j - 1] + 1, prev + cost)
-                prev = cur
-            }
-        }
-        return dp[n]
     }
 }

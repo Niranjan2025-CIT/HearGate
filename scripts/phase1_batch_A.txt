@@ -1,0 +1,154 @@
+﻿--------- beginning of main
+12-19 14:17:08.638 16661 17370 D HearGateLive: rms=0.0104 vad=false woken=false
+12-19 14:17:09.477 16661 17460 D HearGateML: YAMNet top3 (rms=0.0085): Wind:0.11, Outside, urban or manmade:0.08, Mechanical fan:0.06
+12-19 14:17:09.656 16661 17436 D HearGateLive: rms=0.0105 vad=false woken=false
+12-19 14:17:10.679 16661 17370 D HearGateLive: rms=0.0112 vad=false woken=false
+12-19 14:17:11.018 16661 17460 D HearGateML: YAMNet top3 (rms=0.0133): Vehicle:0.20, Traffic noise, roadway noise:0.15, Wind:0.15
+12-19 14:17:11.697 16661 17369 D HearGateLive: rms=0.0069 vad=false woken=false
+12-19 14:17:12.557 16661 17460 D HearGateML: YAMNet top3 (rms=0.0095): Outside, rural or natural:0.11, Outside, urban or manmade:0.11, Vehicle:0.08
+12-19 14:17:12.699 16661 17370 D HearGateLive: rms=0.0091 vad=false woken=false
+12-19 14:17:13.060 16661 17460 D HearGateML: YAMNet top3 (rms=0.0089): Wind:0.20, Vehicle:0.20, Traffic noise, roadway noise:0.11
+12-19 14:17:13.586 16661 17460 D HearGateML: YAMNet top3 (rms=0.0090): Wind:0.20, Outside, urban or manmade:0.11, Vehicle:0.08
+12-19 14:17:13.719 16661 17370 D HearGateLive: rms=0.0087 vad=false woken=false
+12-19 14:17:14.600 16661 17460 D HearGateML: YAMNet top3 (rms=0.0084): Mechanical fan:0.20, Vehicle:0.08, Wind:0.06
+12-19 14:17:14.719 16661 17370 D HearGateLive: rms=0.0063 vad=false woken=false
+12-19 14:17:15.622 16661 17460 D HearGateML: YAMNet top3 (rms=0.0097): Ocean:0.41, Waves, surf:0.33, Water:0.20
+12-19 14:17:15.739 16661 17370 D HearGateLive: rms=0.0098 vad=false woken=false
+12-19 14:17:16.144 16661 17460 D HearGateML: YAMNet top3 (rms=0.0087): Outside, urban or manmade:0.08, Wind:0.08, Vehicle:0.08
+12-19 14:17:16.759 16661 17369 D HearGateLive: rms=0.0073 vad=false woken=false
+12-19 14:17:17.160 16661 17460 D HearGateML: YAMNet top3 (rms=0.0118): Wind:0.11, Ocean:0.08, Vehicle:0.08
+12-19 14:17:17.780 16661 17369 D HearGateLive: rms=0.0060 vad=false woken=false
+12-19 14:17:18.705 16661 17460 D HearGateML: YAMNet top3 (rms=0.0131): Vehicle:0.33, Outside, urban or manmade:0.15, Motor vehicle (road):0.11
+12-19 14:17:18.779 16661 17370 D HearGateLive: rms=0.0107 vad=false woken=false
+12-19 14:17:19.799 16661 17370 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:17:20.744 16661 17460 D HearGateML: YAMNet top3 (rms=0.0098): Vehicle:0.08, Outside, urban or manmade:0.08, Wind:0.08
+12-19 14:17:20.819 16661 17370 D HearGateLive: rms=0.0083 vad=false woken=false
+12-19 14:17:21.839 16661 17370 D HearGateLive: rms=0.0081 vad=false woken=false
+12-19 14:17:22.278 16661 17460 D HearGateML: YAMNet top3 (rms=0.0106): Speech:0.08, Outside, urban or manmade:0.08, Wind:0.06
+12-19 14:17:22.878 16661 17370 D HearGateLive: rms=0.0074 vad=false woken=false
+12-19 14:17:23.898 16661 17370 D HearGateLive: rms=0.0072 vad=false woken=false
+12-19 14:17:24.342 16661 17460 D HearGateML: YAMNet top3 (rms=0.0093): Mechanical fan:0.20, Vehicle:0.11, Outside, urban or manmade:0.08
+12-19 14:17:24.918 16661 17370 D HearGateLive: rms=0.0063 vad=false woken=false
+12-19 14:17:25.918 16661 17370 D HearGateLive: rms=0.0077 vad=false woken=false
+12-19 14:17:26.382 16661 17460 D HearGateML: YAMNet top3 (rms=0.0082): Vehicle:0.15, Wind:0.15, Outside, urban or manmade:0.11
+12-19 14:17:26.939 16661 17370 D HearGateLive: rms=0.0056 vad=false woken=false
+12-19 14:17:27.959 16661 17370 D HearGateLive: rms=0.0110 vad=false woken=false
+12-19 14:17:28.423 16661 17460 D HearGateML: YAMNet top3 (rms=0.0087): Outside, urban or manmade:0.11, Outside, rural or natural:0.11, Mechanical fan:0.11
+12-19 14:17:28.959 16661 17370 D HearGateLive: rms=0.0062 vad=false woken=false
+12-19 14:17:29.979 16661 17370 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:17:30.999 16661 17369 D HearGateLive: rms=0.0081 vad=false woken=false
+12-19 14:17:32.019 16661 17369 D HearGateLive: rms=0.0056 vad=false woken=false
+12-19 14:17:32.517 16661 17460 D HearGateML: YAMNet top3 (rms=0.0515): Speech:0.67, Mechanical fan:0.06, Outside, urban or manmade:0.02
+12-19 14:17:33.039 16661 17369 D HearGateLive: rms=0.0068 vad=true woken=true
+12-19 14:17:33.043 16661 17460 D HearGateML: YAMNet top3 (rms=0.0087): Speech:0.92, Outside, urban or manmade:0.02, Air conditioning:0.01
+12-19 14:17:33.933 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=201 durMs=1120 snrRms=2.46 phonDist=0.46 prePeak=0.1589 gain=3.77 ASR_RAW="Hey every moment." matched=false reason=none
+12-19 14:17:34.039 16661 17369 D HearGateLive: rms=0.0074 vad=false woken=false
+12-19 14:17:34.580 16661 17460 D HearGateML: YAMNet top3 (rms=0.0351): Wind:0.20, Mechanical fan:0.15, Speech:0.15
+12-19 14:17:35.058 16661 17369 D HearGateLive: rms=0.0114 vad=true woken=true
+12-19 14:17:35.079 16661 17460 D HearGateML: YAMNet top3 (rms=0.0114): Mechanical fan:0.26, Speech:0.15, Outside, urban or manmade:0.06
+12-19 14:17:36.059 16661 17369 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:17:36.215 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=239 durMs=1376 snrRms=1.50 phonDist=9.99 prePeak=0.1325 gain=4.53 ASR_RAW="" matched=false reason=none
+12-19 14:17:36.621 16661 17460 D HearGateML: YAMNet top3 (rms=0.0182): Speech:0.59, Stream:0.08, Water:0.06
+12-19 14:17:37.079 16661 17369 D HearGateLive: rms=0.0114 vad=true woken=true
+12-19 14:17:37.142 16661 17460 D HearGateML: YAMNet top3 (rms=0.0086): Speech:0.94, Outside, urban or manmade:0.02, Wind:0.01
+12-19 14:17:37.851 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=167 durMs=1056 snrRms=3.04 phonDist=0.00 prePeak=0.2106 gain=2.85 ASR_RAW="Hey Niranjan." matched=true reason=exact
+12-19 14:17:38.161 16661 17460 D HearGateML: YAMNet top3 (rms=0.0085): Vehicle:0.26, Outside, urban or manmade:0.11, Motor vehicle (road):0.11
+12-19 14:17:38.449 16661 17369 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false
+12-19 14:17:41.796 16661 17369 D HearGateAudio: Replay/cue finished elapsedMs=3347
+12-19 14:17:41.879 16661 17369 D HearGateLive: rms=0.0058 vad=false woken=false
+12-19 14:17:42.760 16661 17460 D HearGateML: YAMNet top3 (rms=0.0081): Mechanical fan:0.33, Vehicle:0.11, Air conditioning:0.08
+12-19 14:17:42.898 16661 17370 D HearGateLive: rms=0.0072 vad=false woken=false
+12-19 14:17:43.899 16661 17370 D HearGateLive: rms=0.0069 vad=false woken=false
+12-19 14:17:44.822 16661 17460 D HearGateML: YAMNet top3 (rms=0.0087): Stream:0.15, Water:0.11, Wind:0.06
+12-19 14:17:44.918 16661 17436 D HearGateLive: rms=0.0083 vad=false woken=false
+12-19 14:17:45.920 16661 17369 D HearGateLive: rms=0.0062 vad=false woken=false
+12-19 14:17:46.862 16661 17460 D HearGateML: YAMNet top3 (rms=0.0109): Wind:0.20, Ocean:0.15, Waves, surf:0.11
+12-19 14:17:46.939 16661 17369 D HearGateLive: rms=0.0058 vad=false woken=false
+12-19 14:17:47.959 16661 17369 D HearGateLive: rms=0.0059 vad=false woken=false
+12-19 14:17:48.959 16661 17369 D HearGateLive: rms=0.0070 vad=false woken=false
+12-19 14:17:49.422 16661 17460 D HearGateML: YAMNet top3 (rms=0.0323): Speech:0.59, Outside, urban or manmade:0.06, Mechanical fan:0.06
+12-19 14:17:49.942 16661 17460 D HearGateML: YAMNet top3 (rms=0.0106): Speech:0.89, Outside, urban or manmade:0.04, Vehicle:0.02
+12-19 14:17:49.978 16661 17369 D HearGateLive: rms=0.0174 vad=true woken=true
+12-19 14:17:50.694 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=209 durMs=1248 snrRms=2.96 phonDist=0.00 prePeak=0.1570 gain=3.82 ASR_RAW="Hey Niranjan." matched=true reason=exact
+12-19 14:17:50.963 16661 17460 D HearGateML: YAMNet top3 (rms=0.0099): Vehicle:0.20, Motor vehicle (road):0.11, Outside, urban or manmade:0.11
+12-19 14:17:51.244 16661 17436 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false
+12-19 14:17:51.461 16661 17460 D HearGateML: YAMNet top3 (rms=0.0081): Vehicle:0.26, Traffic noise, roadway noise:0.11, Motor vehicle (road):0.11
+12-19 14:17:53.523 16661 17460 D HearGateML: YAMNet top3 (rms=0.0085): Vehicle:0.26, Mechanical fan:0.08, Outside, urban or manmade:0.08
+12-19 14:17:54.556 16661 17436 D HearGateAudio: Replay/cue finished elapsedMs=3312
+12-19 14:17:54.617 16661 17436 D HearGateLive: rms=0.0074 vad=false woken=false
+12-19 14:17:55.638 16661 17436 D HearGateLive: rms=0.0056 vad=false woken=false
+12-19 14:17:56.639 16661 17436 D HearGateLive: rms=0.0065 vad=false woken=false
+12-19 14:17:57.660 16661 17436 D HearGateLive: rms=0.0072 vad=false woken=false
+12-19 14:17:58.679 16661 17436 D HearGateLive: rms=0.0061 vad=false woken=false
+12-19 14:17:59.698 16661 17436 D HearGateLive: rms=0.0058 vad=false woken=false
+12-19 14:18:00.700 16661 17436 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:18:01.702 16661 17460 D HearGateML: YAMNet top3 (rms=0.0096): Mechanical fan:0.20, Vehicle:0.11, Outside, urban or manmade:0.06
+12-19 14:18:01.719 16661 17436 D HearGateLive: rms=0.0066 vad=false woken=false
+12-19 14:18:02.221 16661 17460 D HearGateML: YAMNet top3 (rms=0.0116): Vehicle:0.20, Mechanical fan:0.11, Boat, Water vehicle:0.06
+12-19 14:18:02.720 16661 17436 D HearGateLive: rms=0.0059 vad=false woken=false
+12-19 14:18:03.241 16661 17460 D HearGateML: YAMNet top3 (rms=0.0082): Mechanical fan:0.26, Vehicle:0.20, Wind:0.15
+12-19 14:18:03.739 16661 17436 D HearGateLive: rms=0.0065 vad=false woken=false
+12-19 14:18:04.759 16661 17436 D HearGateLive: rms=0.0078 vad=false woken=false
+12-19 14:18:05.760 16661 17436 D HearGateLive: rms=0.0059 vad=false woken=false
+12-19 14:18:06.778 16661 17436 D HearGateLive: rms=0.0073 vad=false woken=false
+12-19 14:18:07.798 16661 17436 D HearGateLive: rms=0.0147 vad=false woken=false
+12-19 14:18:08.800 16661 17436 D HearGateLive: rms=0.0064 vad=false woken=false
+12-19 14:18:09.818 16661 17370 D HearGateLive: rms=0.0065 vad=false woken=false
+12-19 14:18:10.838 16661 17436 D HearGateLive: rms=0.0072 vad=false woken=false
+12-19 14:18:11.446 16661 17460 D HearGateML: YAMNet top3 (rms=0.0083): Vehicle:0.26, Traffic noise, roadway noise:0.15, Outside, urban or manmade:0.15
+12-19 14:18:11.839 16661 17436 D HearGateLive: rms=0.0062 vad=false woken=false
+12-19 14:18:12.859 16661 17436 D HearGateLive: rms=0.0057 vad=false woken=false
+12-19 14:18:13.879 16661 17436 D HearGateLive: rms=0.0086 vad=false woken=false
+12-19 14:18:14.002 16661 17460 D HearGateML: YAMNet top3 (rms=0.0110): Wind:0.11, Vehicle:0.08, Water:0.06
+12-19 14:18:14.879 16661 17370 D HearGateLive: rms=0.0064 vad=false woken=false
+12-19 14:18:15.899 16661 17370 D HearGateLive: rms=0.0063 vad=false woken=false
+12-19 14:18:16.918 16661 17370 D HearGateLive: rms=0.0078 vad=false woken=false
+12-19 14:18:17.937 16661 17370 D HearGateLive: rms=0.0061 vad=false woken=false
+12-19 14:18:18.938 16661 17370 D HearGateLive: rms=0.0071 vad=false woken=false
+12-19 14:18:19.958 16661 17370 D HearGateLive: rms=0.0068 vad=false woken=false
+12-19 14:18:20.959 16661 17370 D HearGateLive: rms=0.0064 vad=false woken=false
+12-19 14:18:21.978 16661 17370 D HearGateLive: rms=0.0058 vad=false woken=false
+12-19 14:18:22.699 16661 17460 D HearGateML: YAMNet top3 (rms=0.0176): Mechanical fan:0.20, Vehicle:0.11, Motor vehicle (road):0.06
+12-19 14:18:22.998 16661 17436 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:18:24.000 16661 17436 D HearGateLive: rms=0.0064 vad=false woken=false
+12-19 14:18:24.236 16661 17460 D HearGateML: YAMNet top3 (rms=0.0112): Outside, urban or manmade:0.08, Vehicle:0.08, Mechanical fan:0.06
+12-19 14:17:54.642  5527  5527 W MediaPlayerWrapper: onPlaybackStateChanged(): com.spotify.music tried to update with no new data
+12-19 14:17:54.642  5527  5527 W MediaPlayerWrapper: onPlaybackStateChanged(): com.spotify.music tried to update with no new data
+12-19 14:17:54.642  5527  5527 W MediaPlayerWrapper: onMetadataChanged(): com.spotify.music tried to update with no new data
+12-19 14:17:54.643  5527  5527 W MediaPlayerWrapper: onPlaybackStateChanged(): com.spotify.music tried to update with no new data
+12-19 14:17:54.646  2659  4031 E NotificationService: Package enqueue rate is 7.875439. Shedding 0|com.spotify.music|2131430021|null|10335. package=com.spotify.music
+12-19 14:17:54.940  2659  3408 D NtAudioGlyphServiceImpl: onAudioTrackStop request:AudioLightRequest@5cb2573{Id:107,uid:10346,pid:16661,noAudio:false,csvId:-1,pkg:com.heargate.app,session:21049,addby:2}
+12-19 14:17:54.940  2659  3408 D NtAudioGlyphServiceImpl: AudioLightRequests[1]- AudioLightRequest@5cb2573{Id:107,uid:10346,pid:16661,noAudio:false,csvId:-1,pkg:com.heargate.app,session:21049,addby:2}
+12-19 14:17:54.945  2659  3408 D NtAudioGlyphServiceImpl: onAudioTrackStop request:AudioLightRequest@5cb2573{Id:107,uid:10346,pid:16661,noAudio:false,csvId:-1,pkg:com.heargate.app,session:21049,addby:2}
+12-19 14:17:54.945  2659  3408 D NtAudioGlyphServiceImpl: AudioLightRequests[1]- AudioLightRequest@5cb2573{Id:107,uid:10346,pid:16661,noAudio:false,csvId:-1,pkg:com.heargate.app,session:21049,addby:2}
+12-19 14:18:21.430  2659  2714 V NtGameModeImpl: onAppFocusChanged: pkg=com.heargate.app, uid=10346, category=-1, launchMode= 1
+12-19 14:18:21.444  3736  3775 W DynamicDDSService: appName is running in background.com.heargate.app
+12-19 14:18:21.450  2659  3555 D NtMemoryManager: cur=com.android.systemui, pre=com.heargate.app
+12-19 14:18:21.453  2659  3996 D NtDisplayBrightnessController: onAppFocusChanged, mForegroundAppPackageName = com.heargate.app, packageName = com.android.systemui
+12-19 14:18:21.474  3370  6855 D NearbyDetector: onTopActivityChanged: top class name: com.heargate.app.MainActivity
+12-19 14:18:21.478  2659  2718 D NtStartingWindowManagerImpl:    ChangeInfo{d2c166 container=Task{3bd206f #628 type=standard A=10346:com.heargate.app} flags=0x0}
+12-19 14:18:21.478  2659  2718 D NtStartingWindowManagerImpl:    ChangeInfo{96d5c43 container=Task{ae05829 #627 type=standard A=10335:com.spotify.music} flags=0x0}
+12-19 14:18:21.484  2659  2714 V WindowManager:         {WCT{RemoteToken{ac2272d Task{3bd206f #628 type=standard A=10346:com.heargate.app}}} m=CHANGE f=FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=628#50809)/@0xbc140d6 sb=Rect(0, 0 - 1224, 2720) eb=Rect(0, 0 - 1224, 2720) epz=Point(1224, 2720) d=0 taskParent=-1 winMode=1 userId=0 ef=NONE ntPopUpView={mIsTryEnterWindowingMode=false mIsEnterWindowingModeLandscape=false mIsChangingWindowformBounds=false mStartPos=Point(0, 0) mEndPos=Point(0, 0) mStartScale=0.0 mEndScale=0.0 mStartCornerRadius=0.0 mEndCornerRadius=0.0 mAppBounds=Rect(0, 0 - 0, 0) mWindowCrop=Rect(0, 0 - 0, 0) mStartDragOrChangingBounds=Rect(0, 0 - 0, 0) mEndDragOrChangingBounds=Rect(0, 0 - 0, 0) mBottomLeftCornerLeash=null mBottomRightCornerLeash=null mDragBarLeash=null mCornerHintSize=69x69 mDragBarSize=216x48}}
+12-19 14:18:21.487  2659  2717 D OomAdjuster: process : com.heargate.app, pid = 16661, isTop = true, uid = 10346, hasActivity = true
+12-19 14:18:23.378  2659  3996 D NtMemoryManager: mIsHighPressureScene: false : com.heargate.app
+12-19 14:18:23.378  2659  3996 D NtProcessManager: Top app: com.heargate.app
+12-19 14:18:23.379  1698  1720 I ANDR-PWR-OPT: GAMEPOWEROPT: sendEvents() 235: Start hint for app com.heargate.app/com.heargate.app.MainActivity/4, hintID : 4099, hintID hex : 1003 value: -1
+12-19 14:18:23.379  1698  1720 I ANDR-PWR-OPT: PowerAppClassifier: getAppType() 59: checking app [com.heargate.app] is type 1
+12-19 14:18:23.379  1698  1720 I ANDR-PWR-OPT: GAMEPOWEROPT: isGame() 359: com.heargate.app is Game = 1
+12-19 14:18:23.379  3736  3801 I DynamicDDSService: handleMessage(ACTIVITY_INVOKE{appInfo=com.heargate.app isFullScreen=}true)
+12-19 14:18:23.380  2659  3555 D NtMemoryManager: cur=com.heargate.app, pre=com.android.systemui
+12-19 14:18:23.381  2659  3996 V NtGameModeImpl: onAppFocusChanged: pkg=com.heargate.app, uid=10346, category=-1, launchMode= 1
+12-19 14:18:23.381  2659  3996 D NtPopUpViewImpl: PopUpView: onAppFocusChanged: newTask=Task{3bd206f #628 type=standard A=10346:com.heargate.app}, showDimmer=false
+12-19 14:18:23.381  2659  3996 D NtKafkaEventHelper: onActivityRecordChanged: info com.heargate.app:10346:16661
+12-19 14:18:23.381  2659  3996 D NtDisplayBrightnessController: onAppFocusChanged, mForegroundAppPackageName = com.android.systemui, packageName = com.heargate.app
+12-19 14:18:23.388  2659  3996 D NtStartingWindowManagerImpl:    ChangeInfo{d9cd899 container=Task{3bd206f #628 type=standard A=10346:com.heargate.app} flags=0x0}
+12-19 14:18:23.388  2659  3996 D NtStartingWindowManagerImpl:    ChangeInfo{42e3b6a container=Task{ae05829 #627 type=standard A=10335:com.spotify.music} flags=0x0}
+12-19 14:18:23.388  3370  6855 D TopAppSceneDetector: currentFocusApp=com.heargate.app
+12-19 14:18:23.398  2659  2714 V WindowManager:         {WCT{RemoteToken{ac2272d Task{3bd206f #628 type=standard A=10346:com.heargate.app}}} m=CHANGE f=MOVE_TO_TOP|FLAG_CHANGED_INTERACTIVE leash=Surface(name=Task=628#50809)/@0xbc140d6 sb=Rect(0, 0 - 1224, 2720) eb=Rect(0, 0 - 1224, 2720) epz=Point(1224, 2720) d=0 taskParent=-1 winMode=1 userId=0 ef=NONE ntPopUpView={mIsTryEnterWindowingMode=false mIsEnterWindowingModeLandscape=false mIsChangingWindowformBounds=false mStartPos=Point(0, 0) mEndPos=Point(0, 0) mStartScale=0.0 mEndScale=0.0 mStartCornerRadius=0.0 mEndCornerRadius=0.0 mAppBounds=Rect(0, 0 - 0, 0) mWindowCrop=Rect(0, 0 - 0, 0) mStartDragOrChangingBounds=Rect(0, 0 - 0, 0) mEndDragOrChangingBounds=Rect(0, 0 - 0, 0) mBottomLeftCornerLeash=null mBottomRightCornerLeash=null mDragBarLeash=null mCornerHintSize=69x69 mDragBarSize=216x48}}
+12-19 14:18:23.399  3370  6855 D NearbyDetector: onTopActivityChanged: top class name: com.heargate.app.MainActivity
+12-19 14:18:23.400  3370  6855 D GameSceneDetector: onTopChanged=com.heargate.app, isBoostTypeGame=false, isCategoryGame=false, isTopGame=false
+12-19 14:18:23.400  3370  6855 D SceneManager: TopAPP=com.heargate.app
+12-19 14:18:23.406  2659  2717 D NtPerfTraceManagerImpl: packageName = com.heargate.app, taskId = 628
+12-19 14:18:23.408  2659  3170 I ImeTracker: com.heargate.app:e7cbe1bf: onRequestHide at ORIGIN_SERVER reason HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR fromUser false userId 0 displayId 0
+12-19 14:18:23.410 23592 23592 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1658 onStartInput(EditorInfo{EditorInfo{packageName=com.heargate.app, inputType=0, inputTypeString=NULL, enableLearning=false, autoCorrection=false, autoComplete=false, imeOptions=0, privateImeOptions=null, actionName=UNSPECIFIED, actionLabel=null, initialSelStart=-1, initialSelEnd=-1, initialCapsMode=0, label=null, fieldId=0, fieldName=null, extras=null, hintText=null, hintLocales=[], initialToolType=1}}, false)
+12-19 14:18:23.418 16661 16661 I ImeTracker: com.heargate.app:e7cbe1bf: onCancelled at PHASE_CLIENT_ALREADY_HIDDEN

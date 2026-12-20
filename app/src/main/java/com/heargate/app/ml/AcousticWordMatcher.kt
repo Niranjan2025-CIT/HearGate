@@ -1,11 +1,13 @@
 package com.heargate.app.ml
 
 import android.content.Context
+import com.heargate.app.BuildConfig
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
+import java.util.Arrays
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.ln
@@ -33,6 +35,7 @@ class AcousticWordMatcher {
         private const val NUM_MFCC = 8  // c1..c8 vocal-tract formant envelope (noise-robust low quefrency)
         private const val FEAT_DIM = NUM_MFCC * 2 // Static + 5-frame Regression Delta = 16 dims
         private const val MAX_TEMPLATES = 24
+        private const val MAX_TOTAL_FRAMES = 1_350 // <= ~86 KB total (< 100 KB disk/RAM guarantee)
         private const val STREAM_BUFFER_SAMPLES = 24_000 // 1.5s rolling speech window
     }
 
@@ -40,10 +43,12 @@ class AcousticWordMatcher {
         val wordLabel: String,
         val frames: Array<FloatArray>, // [T][FEAT_DIM], L2-normalized per frame
         val coreStart: Int,
-        val coreEnd: Int
+        val coreEnd: Int,
+        val isLiveMic: Boolean = false
     )
 
     private val templates = mutableListOf<VoiceTemplate>()
+    private val stagedTemplates = mutableListOf<VoiceTemplate>()
     private val hammingWindow = FloatArray(FRAME_LEN) { n ->
         (0.54 - 0.46 * cos(2.0 * PI * n / (FRAME_LEN - 1))).toFloat()
     }
@@ -62,10 +67,40 @@ class AcousticWordMatcher {
     @Volatile
     var calibratedThreshold: Float = 0.215f
 
+    @Volatile
+    var isLiveMicCalibrated: Boolean = false
+
     @Synchronized
     fun clearTemplates() {
         templates.clear()
+        stagedTemplates.clear()
         calibratedThreshold = 0.215f
+        isLiveMicCalibrated = false
+    }
+
+    @Synchronized
+    fun clearWordTemplates(wordLabel: String, liveMicOnly: Boolean = false) {
+        templates.removeAll { tpl ->
+            tpl.wordLabel.equals(wordLabel, ignoreCase = true) && (!liveMicOnly || tpl.isLiveMic)
+        }
+        isLiveMicCalibrated = templates.any { it.isLiveMic }
+        if (!isLiveMicCalibrated) {
+            calibratedThreshold = 0.215f
+        }
+    }
+
+    @Synchronized
+    fun discardStagedCalibration() {
+        stagedTemplates.clear()
+    }
+
+    private fun pruneTemplatesForBudget() {
+        var totalFrames = templates.sumOf { it.frames.size }
+        while (templates.size > MAX_TEMPLATES || (totalFrames > MAX_TOTAL_FRAMES && templates.size > 1)) {
+            val dropIdx = templates.indexOfFirst { !it.isLiveMic }.let { if (it >= 0) it else 0 }
+            val removed = templates.removeAt(dropIdx)
+            totalFrames -= removed.frames.size
+        }
     }
 
     @Synchronized
@@ -76,14 +111,17 @@ class AcousticWordMatcher {
                 if (file.exists()) file.delete()
                 return
             }
+            pruneTemplatesForBudget()
             DataOutputStream(BufferedOutputStream(file.outputStream())).use { out ->
-                out.writeInt(0x48475631) // "HGV1"
+                out.writeInt(0x48475633) // "HGV3"
+                out.writeBoolean(isLiveMicCalibrated)
                 out.writeFloat(calibratedThreshold)
                 out.writeInt(templates.size)
                 for (tpl in templates) {
                     out.writeUTF(tpl.wordLabel)
                     out.writeInt(tpl.coreStart)
                     out.writeInt(tpl.coreEnd)
+                    out.writeBoolean(tpl.isLiveMic)
                     out.writeInt(tpl.frames.size)
                     for (frame in tpl.frames) {
                         for (c in 0 until FEAT_DIM) {
@@ -92,9 +130,9 @@ class AcousticWordMatcher {
                     }
                 }
             }
-            logDebug("Saved ${templates.size} voice patterns to disk")
+            logDebug("Saved ${templates.size} voice patterns to disk (${file.length()} bytes, liveMic=$isLiveMicCalibrated)")
         }.onFailure { t ->
-            logDebug("saveToDisk failed: ${t.message}")
+            if (BuildConfig.DEBUG) android.util.Log.w("HearGateML", "saveToDisk failed: ${t.message}")
         }
     }
 
@@ -105,29 +143,32 @@ class AcousticWordMatcher {
         return runCatching {
             DataInputStream(BufferedInputStream(file.inputStream())).use { inp ->
                 val magic = inp.readInt()
-                if (magic != 0x48475631) return templates.size
-                val savedThr = inp.readFloat().coerceIn(0.16f, 0.30f)
+                if (magic != 0x48475631 && magic != 0x48475632 && magic != 0x48475633) return templates.size
+                val liveMicFlag = if (magic == 0x48475632 || magic == 0x48475633) inp.readBoolean() else false
+                val savedThr = inp.readFloat().coerceIn(0.175f, 0.26f)
                 val count = inp.readInt().coerceIn(0, 64)
                 val loaded = mutableListOf<VoiceTemplate>()
                 for (t in 0 until count) {
                     val label = inp.readUTF()
                     val cStart = inp.readInt()
                     val cEnd = inp.readInt()
+                    val tplLiveMic = if (magic == 0x48475633) inp.readBoolean() else (liveMicFlag || savedThr <= 0.17f)
                     val numFrames = inp.readInt()
                     if (numFrames <= 0 || numFrames > 1500) return templates.size
                     val frames = Array(numFrames) {
                         FloatArray(FEAT_DIM) { inp.readFloat() }
                     }
-                    loaded.add(VoiceTemplate(label, frames, cStart, cEnd))
+                    loaded.add(VoiceTemplate(label, frames, cStart, cEnd, tplLiveMic))
                 }
                 templates.clear()
                 templates.addAll(loaded)
+                isLiveMicCalibrated = loaded.any { it.isLiveMic }
                 calibratedThreshold = savedThr
-                logDebug("Loaded ${templates.size} voice patterns from disk (thr=$savedThr)")
+                logDebug("Loaded ${templates.size} voice patterns from disk (thr=$savedThr liveMic=$isLiveMicCalibrated)")
             }
             templates.size
         }.getOrElse { t ->
-            logDebug("loadFromDisk failed: ${t.message}")
+            if (BuildConfig.DEBUG) android.util.Log.w("HearGateML", "loadFromDisk failed: ${t.message}")
             templates.size
         }
     }
@@ -136,6 +177,7 @@ class AcousticWordMatcher {
     fun templateCount(): Int = templates.size
 
     private fun logDebug(msg: String) {
+        if (!BuildConfig.DEBUG) return
         try {
             android.util.Log.d("HearGateML", msg)
         } catch (_: Throwable) {
@@ -153,47 +195,127 @@ class AcousticWordMatcher {
         wordLabel: String,
         boostedPcmFloat: FloatArray,
         rawPcmFloat: FloatArray,
+        noiseFloorRms: Float,
+        isLiveMic: Boolean = true
+    ): Boolean {
+        val extracted = extractTemplatesFromClip(wordLabel, boostedPcmFloat, rawPcmFloat, noiseFloorRms, isLiveMic)
+        if (extracted.isEmpty()) return false
+        for (tpl in extracted) {
+            templates.add(tpl)
+        }
+        pruneTemplatesForBudget()
+        if (isLiveMic) isLiveMicCalibrated = true
+        logDebug("enrollClip OK word='$wordLabel' added=${extracted.size} tplCount=${templates.size} liveMic=$isLiveMic")
+        return true
+    }
+
+    /**
+     * Stages 1 clean + 1 light noisy compact MFCC-DTW pattern in RAM for an individual
+     * calibration take (3-5 takes) without overwriting active templates until user confirms.
+     */
+    @Synchronized
+    fun stageCalibrationClip(
+        wordLabel: String,
+        boostedPcmFloat: FloatArray,
+        rawPcmFloat: FloatArray,
         noiseFloorRms: Float
     ): Boolean {
-        val bounds = findActiveBounds(boostedPcmFloat, rawPcmFloat, noiseFloorRms)
-        val trimmed = boostedPcmFloat.copyOfRange(bounds.first, bounds.last + 1)
-        if (trimmed.size < SAMPLE_RATE / 6) {
-            logDebug("enrollClip rejected short trimmed=${trimmed.size} raw=${boostedPcmFloat.size}")
-            return false // < 166ms speech
-        }
-
-        // Estimate pure room noise spectrum from silent segments OUTSIDE [first..last] (zero speech bleed)
-        val enrollBgNormal = estimateOutsideNoiseSpectrum(boostedPcmFloat, bounds.first, bounds.last, melFilterbankNormal)
-        val enrollBgLow = estimateOutsideNoiseSpectrum(boostedPcmFloat, bounds.first, bounds.last, melFilterbankLowVtln)
-        val enrollBgHigh = estimateOutsideNoiseSpectrum(boostedPcmFloat, bounds.first, bounds.last, melFilterbankHighVtln)
-
-        val featClean = extractFeatures(trimmed, melFilterbankNormal, enrollBgNormal)
-        if (featClean.size < 10) {
-            logDebug("enrollClip rejected short frames=${featClean.size}")
-            return false
-        }
-
-        val coreStart = (featClean.size * 0.18f).toInt()
-        val coreEnd = (featClean.size * 0.85f).toInt().coerceAtLeast(coreStart + 6)
-        fun addTpl(frames: Array<FloatArray>) {
-            if (frames.size < 10) return
-            while (templates.size >= MAX_TEMPLATES) templates.removeAt(0)
-            templates.add(VoiceTemplate(wordLabel, frames, coreStart, coreEnd))
-        }
-
-        // Mild pitch-normalization tolerance (+-6%) plus clean/noisy templates
-        addTpl(featClean)
-        addTpl(extractFeatures(trimmed, melFilterbankLowVtln, enrollBgLow))
-        addTpl(extractFeatures(trimmed, melFilterbankHighVtln, enrollBgHigh))
-
-        // Add noise-augmented variant so live far-field noise aligns smoothly
-        val noisyClip = addLightNoise(trimmed, 0.025f)
-        addTpl(extractFeatures(noisyClip, melFilterbankNormal, estimatePercentileNoise(noisyClip, melFilterbankNormal)))
-
-        logDebug(
-            "enrollClip OK word='$wordLabel' raw=${boostedPcmFloat.size} trimmed=${trimmed.size} frames=${featClean.size} tplCount=${templates.size}"
+        val extracted = extractTemplatesFromClip(
+            wordLabel = wordLabel,
+            boostedPcmFloat = boostedPcmFloat,
+            rawPcmFloat = rawPcmFloat,
+            noiseFloorRms = noiseFloorRms,
+            isLiveMic = true,
+            includeVtlnVariants = false
         )
+        if (extracted.isEmpty()) return false
+        // Cap staged templates per session to 10 (<= 2 per take * 5 takes)
+        for (tpl in extracted) {
+            while (stagedTemplates.size >= 10) stagedTemplates.removeAt(0)
+            stagedTemplates.add(tpl)
+        }
         return true
+    }
+
+    @Synchronized
+    fun commitStagedCalibration(wordLabel: String, context: Context): Int {
+        if (stagedTemplates.isNotEmpty()) {
+            templates.removeAll { it.wordLabel.equals(wordLabel, ignoreCase = true) }
+            templates.addAll(stagedTemplates)
+            stagedTemplates.clear()
+            isLiveMicCalibrated = templates.any { it.isLiveMic }
+            pruneTemplatesForBudget()
+            saveToDisk(context)
+        }
+        return templates.size
+    }
+
+    @Synchronized
+    fun stagedMatchScoreForClip(boostedFloat: FloatArray): Float? {
+        if (stagedTemplates.isEmpty()) return null
+        val bg = estimatePercentileNoise(boostedFloat, melFilterbankNormal)
+        val query = extractFeatures(boostedFloat, melFilterbankNormal, bg)
+        if (query.size < 12) return null
+        var bestDist = Float.MAX_VALUE
+        for (tpl in stagedTemplates) {
+            val score = subsequenceDtwDistance(tpl.frames, 0, tpl.frames.size, query)
+            if (score < bestDist) bestDist = score
+        }
+        return if (bestDist < Float.MAX_VALUE) bestDist else null
+    }
+
+    private fun extractTemplatesFromClip(
+        wordLabel: String,
+        boostedPcmFloat: FloatArray,
+        rawPcmFloat: FloatArray,
+        noiseFloorRms: Float,
+        isLiveMic: Boolean,
+        includeVtlnVariants: Boolean = true
+    ): List<VoiceTemplate> {
+        val bounds = findActiveBounds(boostedPcmFloat, rawPcmFloat, noiseFloorRms)
+        val maxSamples = (SAMPLE_RATE * 1.25f).toInt()
+        val endIdx = minOf(bounds.last + 1, bounds.first + maxSamples)
+        val trimmed = boostedPcmFloat.copyOfRange(bounds.first, endIdx)
+        if (trimmed.size < SAMPLE_RATE / 6) {
+            Arrays.fill(trimmed, 0f)
+            logDebug("extractTemplates rejected short trimmed=${trimmed.size} raw=${boostedPcmFloat.size}")
+            return emptyList()
+        }
+
+        val out = mutableListOf<VoiceTemplate>()
+        try {
+            val enrollBgNormal = estimateOutsideNoiseSpectrum(boostedPcmFloat, bounds.first, bounds.last, melFilterbankNormal)
+            val featClean = extractFeatures(trimmed, melFilterbankNormal, enrollBgNormal)
+            if (featClean.size < 10) {
+                logDebug("extractTemplates rejected short frames=${featClean.size}")
+                return emptyList()
+            }
+            val coreStart = (featClean.size * 0.18f).toInt()
+            val coreEnd = (featClean.size * 0.85f).toInt().coerceAtLeast(coreStart + 6)
+            fun push(frames: Array<FloatArray>) {
+                if (frames.size >= 10) {
+                    out.add(VoiceTemplate(wordLabel, frames, coreStart, coreEnd, isLiveMic))
+                }
+            }
+
+            push(featClean)
+            if (includeVtlnVariants) {
+                val enrollBgLow = estimateOutsideNoiseSpectrum(boostedPcmFloat, bounds.first, bounds.last, melFilterbankLowVtln)
+                val enrollBgHigh = estimateOutsideNoiseSpectrum(boostedPcmFloat, bounds.first, bounds.last, melFilterbankHighVtln)
+                push(extractFeatures(trimmed, melFilterbankLowVtln, enrollBgLow))
+                push(extractFeatures(trimmed, melFilterbankHighVtln, enrollBgHigh))
+            }
+
+            val noisyClip = addLightNoise(trimmed, 0.025f)
+            try {
+                push(extractFeatures(noisyClip, melFilterbankNormal, estimatePercentileNoise(noisyClip, melFilterbankNormal)))
+            } finally {
+                Arrays.fill(noisyClip, 0f)
+            }
+        } finally {
+            Arrays.fill(trimmed, 0f)
+        }
+        return out
     }
 
     /**
@@ -240,9 +362,10 @@ class AcousticWordMatcher {
 
         val bgLive = estimatePercentileNoise(ordered, melFilterbankNormal)
         val query = extractFeatures(ordered, melFilterbankNormal, bgLive)
+        Arrays.fill(ordered, 0f)
         if (query.size < 14) return null
 
-        val match = findBestTemplateMatch(query) ?: return null
+        val match = findBestTemplateMatch(query, liveMicOnly = true) ?: return null
         logDebug("DTW check '${match.first}' dist=${"%.3f".format(match.second)} thr=${"%.3f".format(calibratedThreshold)}")
         return if (match.second <= calibratedThreshold) match else null
     }
@@ -255,11 +378,15 @@ class AcousticWordMatcher {
         samplesSinceLastMatch = 0
     }
 
-    private fun findBestTemplateMatch(query: Array<FloatArray>): Pair<String, Float>? {
+    private fun findBestTemplateMatch(
+        query: Array<FloatArray>,
+        liveMicOnly: Boolean = false
+    ): Pair<String, Float>? {
         var bestLabel: String? = null
         var bestDist = Float.MAX_VALUE
 
         for (tpl in templates) {
+            if (liveMicOnly && !tpl.isLiveMic) continue
             val score = subsequenceDtwDistance(tpl.frames, 0, tpl.frames.size, query)
             if (score < bestDist) {
                 bestDist = score

@@ -12,12 +12,17 @@ android {
         applicationId = "com.heargate.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "3.0.0"
+        versionCode = 4
+        versionName = "3.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
 
-        ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a")
+            isUniversalApk = false
         }
     }
 
@@ -52,6 +57,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     androidResources {
@@ -67,8 +73,8 @@ android {
 }
 
 dependencies {
-    // sherpa-onnx AAR bundles libonnxruntime.so + Vad (Silero VAD) + KeywordSpotter
-    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar", "*.jar"))))
+    // sherpa-onnx 2.0.4 AAR bundles libonnxruntime.so + Vad + KeywordSpotter + Parakeet MBS hotwords
+    implementation(files("libs/sherpa-onnx-2.0.4.aar"))
 
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
@@ -87,6 +93,8 @@ dependencies {
     implementation("org.tensorflow:tensorflow-lite-task-audio:0.4.4")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    testImplementation("junit:junit:4.13.2")
 
     androidTestImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

@@ -1,0 +1,115 @@
+﻿=== FINAL 12-ITEM DEMO TEST 2026-12-19 17:16:58 ===
+Start PID: 28340 | Start TOTAL PSS: 366482 kB (357.9 MB)
+HOTWORD: ΓûüHe y ΓûüP ree th i :2.65
+HOTWORD: ΓûüP ree th i :2.20
+HOTWORD: ΓûüHe y ΓûüK av i y a :2.65
+HOTWORD: ΓûüK av i y a :2.20
+HOTWORD: ΓûüHe y ΓûüP ra th os h :2.65
+HOTWORD: ΓûüP ra th os h :2.20
+HOTWORD: ΓûüHe y ΓûüN ir m al :2.65
+HOTWORD: ΓûüN ir m al :2.20
+HOTWORD: ΓûüHe y ΓûüN ir an j an :2.65
+HOTWORD: ΓûüN ir an j an :2.20
+HOTWORD: ΓûüHe y ΓûüS h ar ath :2.65
+HOTWORD: ΓûüS h ar ath :2.20
+HOTWORD: ΓûüHe y Γûüsee Γûüme :2.00
+HOTWORD: ΓûüHe y Γûüb ro Γûüsee Γûüme :2.00
+
+=== ITEM 1: Hey <Name> (0.5 m) ===
+  12-19 17:21:26.526 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=229 durMs=1184 snrRms=3.30 phonDist=0.28 prePeak=0.0936 gain=4.66 ASR_RAW="They got here." matched=false reason=none
+  12-19 17:21:29.821 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=192 durMs=1152 snrRms=3.73 phonDist=0.00 prePeak=0.1577 gain=5.08 ASR_RAW="Hey Kaviya." matched=true reason=exact
+  12-19 17:21:29.831 28340  9906 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:21:29.911 28340  9906 D HearGateAudio: Playing cue samples=39360 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  12-19 17:21:35.930 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=254 durMs=1376 snrRms=3.25 phonDist=0.28 prePeak=0.1380 gain=5.36 ASR_RAW="Hey, wait a minute." matched=false reason=none
+  12-19 17:21:39.917 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=275 durMs=1312 snrRms=3.25 phonDist=0.43 prePeak=0.1279 gain=4.39 ASR_RAW="Heated engine." matched=false reason=none
+  STATS: triggers=1 maxDec=275ms maxFlr=0.0083 maxCry=0.01 zTrue=0 diagTicks=45
+
+=== ITEM 2: Hey <Name> (1.5 m) ===
+  12-19 17:21:59.548 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=245 durMs=896 snrRms=19.90 phonDist=9.99 prePeak=0.3659 gain=1.03 ASR_RAW="" matched=false reason=none
+  12-19 17:22:03.589 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=218 durMs=1248 snrRms=2.71 phonDist=0.28 prePeak=0.0892 gain=6.94 ASR_RAW="Hey come here." matched=false reason=none
+  12-19 17:22:07.657 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=248 durMs=1504 snrRms=2.50 phonDist=0.00 prePeak=0.0814 gain=7.52 ASR_RAW="Hey Kaviya." matched=true reason=exact
+  12-19 17:22:07.664 28340  9906 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:22:07.723 28340  9906 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  12-19 17:22:15.026 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=271 durMs=1216 snrRms=1.93 phonDist=9.99 prePeak=0.1119 gain=8.49 ASR_RAW="" matched=false reason=none
+  12-19 17:22:17.927 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=235 durMs=896 snrRms=2.48 phonDist=9.99 prePeak=0.0997 gain=9.54 ASR_RAW="" matched=false reason=none
+  STATS: triggers=1 maxDec=275ms maxFlr=0.0085 maxCry=0.00 zTrue=0 diagTicks=36
+
+=== ITEM 3: Bare Names (0.5 m) ===
+  12-19 17:22:27.824 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=185 durMs=1024 snrRms=3.35 phonDist=0.40 prePeak=0.1954 gain=5.75 ASR_RAW="Stop ya." matched=false reason=none
+  12-19 17:22:30.802 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=205 durMs=1184 snrRms=2.83 phonDist=0.31 prePeak=0.1277 gain=7.47 ASR_RAW="But I close." matched=false reason=none
+  12-19 17:22:32.508 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=214 durMs=1056 snrRms=3.29 phonDist=0.34 prePeak=0.1460 gain=8.41 ASR_RAW="Is that it?" matched=false reason=none
+  STATS: triggers=0 maxDec=235ms maxFlr=0.0077 maxCry=0.00 zTrue=0 diagTicks=16
+
+=== ITEM 4: Bare Names (1.5 m) ===
+  12-19 17:22:43.669 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=191 durMs=1056 snrRms=3.60 phonDist=0.40 prePeak=0.1146 gain=5.49 ASR_RAW="Got ya." matched=false reason=none
+  12-19 17:22:45.919 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=247 durMs=1152 snrRms=2.37 phonDist=0.35 prePeak=0.0684 gain=7.36 ASR_RAW="Get those." matched=false reason=none
+  12-19 17:22:47.353 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=207 durMs=960 snrRms=2.09 phonDist=9.99 prePeak=0.0886 gain=9.17 ASR_RAW="" matched=false reason=none
+  STATS: triggers=0 maxDec=247ms maxFlr=0.0078 maxCry=0.00 zTrue=0 diagTicks=16
+
+=== ITEM 5: Trigger Phrase 1 ===
+  12-19 17:22:58.995 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=316 durMs=1504 snrRms=5.66 phonDist=0.00 prePeak=0.1566 gain=4.57 ASR_RAW="Hey bro see me." matched=true reason=exact
+  12-19 17:22:59.005 28340  9906 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:22:59.040 28340  9906 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  STATS: triggers=1 maxDec=316ms maxFlr=0.0077 maxCry=0.00 zTrue=0 diagTicks=15
+
+=== ITEM 6: Trigger Phrase 2 ===
+  12-19 17:23:14.375 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=224 durMs=1248 snrRms=3.75 phonDist=0.00 prePeak=0.1747 gain=5.56 ASR_RAW="Hey see me." matched=true reason=exact
+  12-19 17:23:14.382 28340  9906 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:23:14.408 28340  9906 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  STATS: triggers=1 maxDec=316ms maxFlr=0.0077 maxCry=0.00 zTrue=0 diagTicks=13
+
+=== ITEM 7: Trigger Phrase 3 ===
+  12-19 17:23:29.174 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=263 durMs=1504 snrRms=2.42 phonDist=0.00 prePeak=0.0841 gain=8.62 ASR_RAW="Hello." matched=true reason=exact
+  12-19 17:23:29.182 28340  9906 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:23:29.241 28340  9906 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  12-19 17:23:32.612 28340  9906 W HG_DIAG : VAD_STUCK_RESET (>4s high) cleared LSTM state
+  STATS: triggers=1 maxDec=263ms maxFlr=0.0076 maxCry=0.00 zTrue=0 diagTicks=15
+
+=== ITEM 8: Trigger Phrase 4 ===
+  12-19 17:23:44.017 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=204 durMs=1056 snrRms=3.02 phonDist=0.47 prePeak=0.0835 gain=6.31 ASR_RAW="Baby." matched=false reason=none
+  12-19 17:23:47.797 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=243 durMs=1088 snrRms=3.87 phonDist=0.34 prePeak=0.1503 gain=9.25 ASR_RAW="Greek." matched=false reason=none
+  12-19 17:23:51.059 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=244 durMs=1504 snrRms=6.60 phonDist=0.08 prePeak=0.1911 gain=7.09 ASR_RAW="Hell. Stop." matched=true reason=phonetic
+  12-19 17:23:51.080 28340  8338 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:23:51.102 28340  8338 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  12-19 17:23:54.470 28340  8338 W HG_DIAG : VAD_STUCK_RESET (>4s high) cleared LSTM state
+  STATS: triggers=1 maxDec=263ms maxFlr=0.0077 maxCry=0.00 zTrue=0 diagTicks=21
+
+=== ITEM 9: Baby Cry (5s @ 1.5 m) ===
+  (no ASR/trigger lines captured)
+  STATS: triggers=0 maxDec=244ms maxFlr=0.0079 maxCry=0.05 zTrue=0 diagTicks=45
+  USER_ITEM9: \yes good
+
+=== ITEM 10: 20s SILENCE (MUST BE 0 FP) ===
+  (no ASR/trigger lines captured)
+  STATS: triggers=0 maxDec=244ms maxFlr=0.0066 maxCry=0.00 zTrue=0 diagTicks=35
+
+=== ITEM 11: 20s SPOTIFY ~50% (<=1 FP, smooth) ===
+  (no ASR/trigger lines captured)
+  STATS: triggers=0 maxDec=244ms maxFlr=0.0068 maxCry=0.00 zTrue=0 diagTicks=26
+  USER_ITEM11: no 
+
+=== ITEM 12a: Post-Spotify 'Hey <Name>' (NO restart) ===
+  12-19 17:27:17.562 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=249 durMs=1216 snrRms=2.50 phonDist=9.99 prePeak=0.0752 gain=8.28 ASR_RAW="" matched=false reason=none
+  12-19 17:27:20.419 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=225 durMs=1216 snrRms=2.89 phonDist=0.00 prePeak=0.0841 gain=6.67 ASR_RAW="Hey Kaviya." matched=true reason=exact
+  12-19 17:27:20.429 28340 14942 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:27:20.447 28340 14942 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  12-19 17:27:38.499 28340  9144 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=194 durMs=1152 snrRms=3.18 phonDist=0.00 prePeak=0.1090 gain=6.44 ASR_RAW="Hey Kaviya." matched=true reason=exact
+  12-19 17:27:38.505 28340  9906 D HearGateAudio: requestGentleMix focus=1 musicActive=true
+  12-19 17:27:38.523 28340  9906 D HearGateAudio: Playing cue samples=38848 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false alarm=false cryPass=false alarmVol=16/16
+  STATS: triggers=2 maxDec=291ms maxFlr=0.0069 maxCry=0.00 zTrue=0 diagTicks=32
+
+=== ITEM 12b: Post-Spotify Baby Cry (NO restart) ===
+  (no ASR/trigger lines captured)
+  STATS: triggers=0 maxDec=194ms maxFlr=0.0064 maxCry=0.00 zTrue=0 diagTicks=18
+  USER_ITEM12: yes
+
+=== SUMMARY SCORECARD ===
+End PID: 28340 (same=True)
+End TOTAL PSS: 339949 kB (332 MB) [Gate <= 460 MB]
+Max decodeMs: 316 ms [Gate <= 400 ms]
+Max noiseFloor (flr): 0.0085 [Clamped <= 0.0140]
+Total z=true ticks: 0
+Silence FP (Item 10): 0 [Gate == 0]
+Spotify FP (Item 11): 0 [Gate <= 1]
+Baby Cry Triggers (Item 9): 0 (maxCry=0.05)
+Post-Spotify Hey (Item 12a): 2 | Post-Spotify Cry (Item 12b): 0

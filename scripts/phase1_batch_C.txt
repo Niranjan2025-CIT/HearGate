@@ -1,0 +1,75 @@
+﻿--------- beginning of main
+12-19 14:56:45.922 16661 17436 D HearGateLive: rms=0.0232 vad=false woken=false
+12-19 14:56:46.521 16661 17460 D HearGateML: YAMNet top3 (rms=0.0081): Wind:0.26, Wind noise (microphone):0.11, Outside, urban or manmade:0.11
+12-19 14:56:46.924 16661 17436 D HearGateLive: rms=0.0080 vad=false woken=false
+12-19 14:56:47.945 16661 17436 D HearGateLive: rms=0.0052 vad=false woken=false
+12-19 14:56:48.963 16661 17436 D HearGateLive: rms=0.0063 vad=false woken=false
+12-19 14:56:49.603 16661 17460 D HearGateML: YAMNet top3 (rms=0.0082): Vehicle:0.20, Motor vehicle (road):0.08, Outside, urban or manmade:0.08
+12-19 14:56:49.984 16661 17436 D HearGateLive: rms=0.0048 vad=false woken=false
+12-19 14:56:50.621 16661 17460 D HearGateML: YAMNet top3 (rms=0.0186): Speech:0.85, Outside, urban or manmade:0.02, Inside, small room:0.02
+12-19 14:56:50.984 16661 17436 D HearGateLive: rms=0.0065 vad=true woken=true
+12-19 14:56:51.603 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=164 durMs=1024 snrRms=2.89 phonDist=0.34 prePeak=0.1813 gain=3.31 ASR_RAW="What does?" matched=false reason=none
+12-19 14:56:51.985 16661 17436 D HearGateLive: rms=0.0074 vad=false woken=false
+12-19 14:56:52.162 16661 17460 D HearGateML: YAMNet top3 (rms=0.0087): Vehicle:0.20, Outside, urban or manmade:0.11, Mechanical fan:0.08
+12-19 14:56:52.662 16661 17460 D HearGateML: YAMNet top3 (rms=0.0081): Vehicle:0.26, Traffic noise, roadway noise:0.15, Bus:0.11
+12-19 14:56:53.008 16661 17436 D HearGateLive: rms=0.0400 vad=true woken=true
+12-19 14:56:53.183 16661 17460 D HearGateML: YAMNet top3 (rms=0.0297): Speech:0.92, Outside, urban or manmade:0.02, Air conditioning:0.02
+12-19 14:56:54.025 16661 17436 D HearGateLive: rms=0.0068 vad=false woken=false
+12-19 14:56:54.131 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=189 durMs=928 snrRms=3.50 phonDist=0.40 prePeak=0.1889 gain=3.18 ASR_RAW="Normally." matched=false reason=none
+12-19 14:56:54.723 16661 17460 D HearGateML: YAMNet top3 (rms=0.0120): Speech:0.89, Outside, urban or manmade:0.03, Outside, rural or natural:0.02
+12-19 14:56:55.025 16661 17436 D HearGateLive: rms=0.0104 vad=true woken=true
+12-19 14:56:55.539 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=175 durMs=928 snrRms=3.42 phonDist=0.40 prePeak=0.2466 gain=2.43 ASR_RAW="Get it in." matched=false reason=none
+12-19 14:56:56.043 16661 17436 D HearGateLive: rms=0.0069 vad=false woken=false
+12-19 14:56:56.770 16661 17460 D HearGateML: YAMNet top3 (rms=0.0102): Wind:0.20, Water:0.11, Ocean:0.11
+12-19 14:56:57.066 16661 17436 D HearGateLive: rms=0.0101 vad=false woken=false
+12-19 14:56:57.284 16661 17460 D HearGateML: YAMNet top3 (rms=0.0103): Wind:0.20, Ocean:0.11, Vehicle:0.11
+12-19 14:56:57.790 16661 17460 D HearGateML: YAMNet top3 (rms=0.0092): Vehicle:0.33, Traffic noise, roadway noise:0.20, Motor vehicle (road):0.20
+12-19 14:56:58.084 16661 17436 D HearGateLive: rms=0.0429 vad=true woken=true
+12-19 14:56:58.305 16661 17460 D HearGateML: YAMNet top3 (rms=0.0259): Speech:0.80, Outside, urban or manmade:0.06, Car:0.04
+12-19 14:56:59.084 16661 17371 D HearGateLive: rms=0.0091 vad=false woken=false
+12-19 14:56:59.172 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=210 durMs=928 snrRms=4.38 phonDist=0.00 prePeak=0.2575 gain=2.33 ASR_RAW="Kaviya." matched=true reason=exact
+12-19 14:56:59.329 16661 17460 D HearGateML: YAMNet top3 (rms=0.0084): Vehicle:0.33, Traffic noise, roadway noise:0.26, Outside, urban or manmade:0.15
+12-19 14:56:59.701 16661 17371 D HearGateAudio: Playing cue samples=40320 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false
+12-19 14:57:01.886 16661 17460 D HearGateML: YAMNet top3 (rms=0.0098): Vehicle:0.26, Mechanical fan:0.15, Outside, urban or manmade:0.11
+12-19 14:57:02.979 16661 17371 D HearGateAudio: Replay/cue finished elapsedMs=3278
+12-19 14:57:03.022 16661 17436 D HearGateLive: rms=0.0059 vad=false woken=false
+12-19 14:57:04.045 16661 17371 D HearGateLive: rms=0.0166 vad=false woken=false
+12-19 14:57:05.065 16661 17371 D HearGateLive: rms=0.0070 vad=false woken=false
+12-19 14:57:05.986 16661 17460 D HearGateML: YAMNet top3 (rms=0.0093): Speech:0.11, Outside, urban or manmade:0.08, Mechanical fan:0.08
+12-19 14:57:06.066 16661 17371 D HearGateLive: rms=0.0091 vad=false woken=false
+12-19 14:57:07.084 16661 17371 D HearGateLive: rms=0.0058 vad=false woken=false
+12-19 14:57:08.104 16661 17371 D HearGateLive: rms=0.0052 vad=false woken=false
+12-19 14:57:09.105 16661 17371 D HearGateLive: rms=0.0063 vad=false woken=false
+12-19 14:57:10.124 16661 17371 D HearGateLive: rms=0.0070 vad=false woken=false
+12-19 14:57:11.106 16661 17460 D HearGateML: YAMNet top3 (rms=0.0102): Outside, urban or manmade:0.11, Vehicle:0.11, Motor vehicle (road):0.08
+12-19 14:57:11.144 16661 17371 D HearGateLive: rms=0.0072 vad=false woken=false
+12-19 14:57:11.608 16661 17460 D HearGateML: YAMNet top3 (rms=0.0111): Outside, urban or manmade:0.08, Traffic noise, roadway noise:0.08, Vehicle:0.08
+12-19 14:57:12.127 16661 17460 D HearGateML: YAMNet top3 (rms=0.0082): Vehicle:0.20, Motor vehicle (road):0.11, Outside, urban or manmade:0.11
+12-19 14:57:12.144 16661 17436 D HearGateLive: rms=0.0075 vad=false woken=false
+12-19 14:57:13.148 16661 17460 D HearGateML: YAMNet top3 (rms=0.0088): Vehicle:0.15, Outside, urban or manmade:0.15, Motor vehicle (road):0.11
+12-19 14:57:13.163 16661 17436 D HearGateLive: rms=0.0101 vad=false woken=false
+12-19 14:57:14.184 16661 17436 D HearGateLive: rms=0.0071 vad=false woken=false
+12-19 14:57:15.184 16661 17436 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:57:16.204 16661 17436 D HearGateLive: rms=0.0083 vad=false woken=false
+12-19 14:57:16.228 16661 17460 D HearGateML: YAMNet top3 (rms=0.0083): Vehicle:0.33, Traffic noise, roadway noise:0.20, Motor vehicle (road):0.15
+12-19 14:57:17.224 16661 17436 D HearGateLive: rms=0.0069 vad=false woken=false
+12-19 14:57:17.765 16661 17460 D HearGateML: YAMNet top3 (rms=0.0088): Vehicle:0.15, Wind:0.11, Outside, urban or manmade:0.08
+12-19 14:57:18.225 16661 17436 D HearGateLive: rms=0.0086 vad=true woken=true
+12-19 14:57:18.268 16661 17460 D HearGateML: YAMNet top3 (rms=0.0094): Speech:0.80, Outside, urban or manmade:0.04, Vehicle:0.02
+12-19 14:57:18.840 16661 17455 D HearGateLive: engine=Parakeet-110M-INT8-MBS decodeMs=158 durMs=736 snrRms=3.09 phonDist=0.00 prePeak=0.1508 gain=3.98 ASR_RAW="Hello" matched=true reason=exact
+12-19 14:57:19.375 16661 17436 D HearGateAudio: Playing cue samples=39360 outDevice=OnePlus Nord Buds 3r mode=0 skipTail=false
+12-19 14:57:22.179 16661 17436 D HearGateAudio: Replay/cue finished elapsedMs=2804
+12-19 14:57:22.228 16661 17436 D HearGateLive: rms=0.0060 vad=false woken=false
+12-19 14:57:23.244 16661 17371 D HearGateLive: rms=0.0052 vad=false woken=false
+12-19 14:57:24.262 16661 17371 D HearGateLive: rms=0.0068 vad=false woken=false
+12-19 14:57:24.922 16661 17460 D HearGateML: YAMNet top3 (rms=0.0095): Vehicle:0.20, Traffic noise, roadway noise:0.15, Wind:0.15
+12-19 14:57:25.262 16661 17371 D HearGateLive: rms=0.0070 vad=false woken=false
+12-19 14:57:26.282 16661 17371 D HearGateLive: rms=0.0076 vad=false woken=false
+12-19 14:57:27.304 16661 17436 D HearGateLive: rms=0.0067 vad=false woken=false
+12-19 14:57:27.994 16661 17460 D HearGateML: YAMNet top3 (rms=0.0118): Vehicle:0.33, Wind:0.15, Outside, urban or manmade:0.11
+12-19 14:57:28.322 16661 17371 D HearGateLive: rms=0.0069 vad=false woken=false
+12-19 14:57:29.009 16661 17460 D HearGateML: YAMNet top3 (rms=0.0098): Vehicle:0.20, Waves, surf:0.15, Wind:0.15
+12-19 14:57:29.322 16661 17436 D HearGateLive: rms=0.0056 vad=false woken=false
+12-19 14:57:30.344 16661 17371 D HearGateLive: rms=0.0094 vad=false woken=false
+12-19 14:57:31.344 16661 17371 D HearGateLive: rms=0.0055 vad=false woken=false
+12-19 14:57:32.364 16661 17436 D HearGateLive: rms=0.0052 vad=false woken=false
