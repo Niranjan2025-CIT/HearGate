@@ -36,6 +36,8 @@ class HearGateForegroundService : Service() {
     companion object {
         const val CHANNEL_ID = "heargate_live_channel"
         const val NOTIF_ID = 1001
+        const val ALERT_CHANNEL_ID = "heargate_alert_channel_v2"
+        const val ALERT_NOTIFICATION_ID = 2001
 
         const val ACTION_START = "com.heargate.app.ACTION_START"
         const val ACTION_STOP = "com.heargate.app.ACTION_STOP"
@@ -90,6 +92,7 @@ class HearGateForegroundService : Service() {
             context = this,
             onTrigger = { type, detail, conf, sampleIdx ->
                 duckingEngine.trigger(type, detail, conf, sampleIdx)
+                postHeadsUpAlert(detail)
             },
             onLiveVadSample = { pcm, count, vadProb ->
                 duckingEngine.offerLiveTailSample(pcm, count, vadProb)
@@ -291,6 +294,7 @@ class HearGateForegroundService : Service() {
                     1.0f,
                     ringBuffer.currentSampleIndex()
                 )
+                postHeadsUpAlert("Test Alert")
             }
 
             ACTION_RELOAD_KEYWORDS -> {
@@ -348,6 +352,7 @@ class HearGateForegroundService : Service() {
     }
 
     private fun createNotificationChannel() {
+        val nm = getSystemService(NotificationManager::class.java)
         val channel = NotificationChannel(
             CHANNEL_ID,
             "HearGate Live Alerts",
@@ -355,8 +360,70 @@ class HearGateForegroundService : Service() {
         ).apply {
             description = "Shows when HearGate is listening or sleeping"
         }
-        val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(channel)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val alertChannel = NotificationChannel(
+                ALERT_CHANNEL_ID,
+                "HearGate Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Heads-up alerts for detected names, keywords, and hazards"
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 120, 80, 120)
+                setSound(null, null)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+            nm.createNotificationChannel(alertChannel)
+        }
+    }
+
+    private fun postHeadsUpAlert(triggerLabel: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val label = triggerLabel.trim().ifEmpty { "Alert" }
+        val openIntent = PendingIntent.getActivity(
+            this,
+            2001,
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val isClutch = HearGateRepository.state.value.clutchModeEnabled
+        val builder = NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+            .setContentTitle("HearGate · \"$label\" detected")
+            .setContentText(
+                if (isClutch) "Heard privately offline — tap to replay or open"
+                else "Heard privately offline — tap to open"
+            )
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setTimeoutAfter(6000L)
+            .setOnlyAlertOnce(false)
+            .setContentIntent(openIntent)
+
+        if (isClutch) {
+            val replayIntent = PendingIntent.getService(
+                this,
+                100,
+                Intent(this, HearGateForegroundService::class.java).apply {
+                    action = ACTION_REPLAY_CLUTCH_MISSED
+                },
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            builder.addAction(0, "Replay Missed (1.25x)", replayIntent)
+        }
+
+        val nm = getSystemService(NotificationManager::class.java)
+        runCatching { nm.notify(ALERT_NOTIFICATION_ID, builder.build()) }
     }
 
     private fun syncPowerState() {
